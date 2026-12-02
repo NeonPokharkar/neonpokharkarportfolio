@@ -21,6 +21,23 @@ prompt sent to the assistant.
 The expanded chat renders assistant responses as Markdown. Raw HTML is shown as
 text, and images are shown as their alt text.
 
+## Browser tools
+
+The site registers browser tools with WebMCP when `document.modelContext` is
+available. They cover public portfolio search and details, page and section
+navigation, project links, theme, chat, sign-in, and resume actions. Project,
+hobby, shayari, and invest-page tools are available only while their respective
+pages are open. Shayari filtering requires an authenticated session. Filling
+the contact form, emailing the resume, and opening an external project link
+require confirmation; filling the form never submits it.
+
+WebMCP support is experimental and may require a browser flag or origin trial.
+Without it, the site continues to work normally. The existing chat endpoint
+does not yet call these tools: connecting chat requires the backend tool-call
+contract and a separately designed bridge for the expanded chat window.
+The browser registry validates inputs and exposes `execute` for a future
+integration; it does not fetch or trust a backend-supplied catalog.
+
 Project details load independently of media. Gallery images load lazily, and
 animated previews are prepared when their gallery approaches the viewport.
 

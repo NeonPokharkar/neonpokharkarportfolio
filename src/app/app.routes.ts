@@ -9,6 +9,7 @@ import { setTrustedScriptUrl } from './trusted-script-url';
 import { loadGoogleIdentity, renderGoogleSignInButton } from './google-identity';
 import type { EssayEditorComponent, EssayEditorRecord, EssayEditorSavedEvent } from './essay-editor.component';
 import { ShayariEditorComponent } from './shayari-editor.component';
+import { BrowserTools, stringArgument } from './browser-tools';
 
 interface PageContent {
   eyebrow: string;
@@ -174,15 +175,53 @@ interface ContactManifest {
     }
   `]
 })
-export class InvestContactComponent {
+export class InvestContactComponent implements OnDestroy {
   protected manifest: ContactManifest | null = null;
   protected selectedReason = '';
   protected formValues: Record<string, string> = { name: '', email: '' };
   protected loadError = '';
   protected formError = '';
 
-  constructor() {
+  private readonly unregisterTool: () => void;
+
+  constructor(browserTools: BrowserTools) {
+    this.unregisterTool = browserTools.register({
+      name: 'fill_invest_form',
+      description: 'Fill the contact form without submitting it. Requires user confirmation.',
+      inputSchema: {
+        type: 'object',
+        properties: {
+          reason: { type: 'string', description: 'Reason value from the contact form.' },
+          fields: { type: 'object', description: 'Form field names and values.', additionalProperties: { type: 'string' } }
+        },
+        required: ['reason', 'fields'],
+        additionalProperties: false
+      },
+      execute: input => {
+        const reason = stringArgument(input, 'reason');
+        const fields = input['fields'];
+        const selected = this.manifest?.reasons.find(item => item.value === reason);
+        if (!selected || !fields || typeof fields !== 'object') {
+          throw new Error('The requested contact form or reason is unavailable.');
+        }
+        const allowed = new Set(['name', 'email', ...selected.fields.map(field => field.key)]);
+        if (Object.keys(fields).some(key => !allowed.has(key))) {
+          throw new Error('The contact form contains an unknown field.');
+        }
+        if (!window.confirm('Fill the contact form with the provided details? Nothing will be sent.')) {
+          throw new Error('Contact form filling was cancelled.');
+        }
+        this.selectedReason = reason;
+        this.resetReasonFields();
+        this.formValues = { ...this.formValues, ...fields };
+        return { status: 'filled', reason, fields: Object.keys(fields), submitted: false };
+      }
+    });
     void this.loadContactConfig();
+  }
+
+  ngOnDestroy(): void {
+    this.unregisterTool();
   }
 
   protected get activeReason(): ContactReason | undefined {
@@ -258,8 +297,14 @@ export class InvestContactComponent {
       @if (loadError) {
         <p class="project-load-error">{{ loadError }}</p>
       } @else {
+        <label class="project-filter">Filter projects
+          <input type="search" [value]="projectFilter" (input)="setProjectFilter($event)" placeholder="Search projects">
+        </label>
+        @if (projects.length && !filteredProjects.length) {
+          <p role="status">No projects match this filter.</p>
+        }
         <div class="project-list">
-          @for (project of projects; track project.title) {
+          @for (project of filteredProjects; track project.title) {
             <article class="project-entry" data-context-category="project" [attr.data-context-key]="project.title">
               <div class="project-entry-header">
                 <div>
@@ -330,7 +375,9 @@ export class InvestContactComponent {
     .project-page h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(55px, 9vw, 112px); letter-spacing: -.07em; line-height: .9; margin: 0 0 35px; max-width: 850px; }
     .project-page h1 em { color: #f45b36; font-style: normal; }
     .project-intro { color: #716f6a; font-size: 16px; line-height: 1.7; margin: 0; max-width: 680px; }
-    .project-list { border-top: 1px solid #d8d3ca; margin-top: 70px; }
+    .project-filter { display: grid; gap: 8px; margin-top: 45px; max-width: 360px; font-size: 12px; font-weight: 700; }
+    .project-filter input { background: transparent; border: 1px solid #b9b3aa; color: inherit; font: inherit; padding: 12px; }
+    .project-list { border-top: 1px solid #d8d3ca; margin-top: 25px; }
     .project-entry { border-bottom: 1px solid #d8d3ca; padding: 34px 0 42px; }
     .project-entry-header { align-items: flex-start; display: flex; gap: 24px; justify-content: space-between; }
     .project-timeline { color: #f45b36; font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
@@ -380,6 +427,7 @@ export class InvestContactComponent {
 })
 export class ProjectListComponent implements AfterViewInit, OnDestroy {
   protected projects: ProjectEntry[] = [];
+  protected projectFilter = '';
   protected loadError = '';
   protected mediaLoadError = '';
   protected expandedProjects: { [key: string]: boolean } = {};
@@ -400,8 +448,64 @@ export class ProjectListComponent implements AfterViewInit, OnDestroy {
   @ViewChildren('projectGallery', { read: ElementRef })
   private projectGalleries!: QueryList<ElementRef<HTMLElement>>;
 
-  constructor() {
-    void this.loadProjects();
+  private readonly unregisterTools: Array<() => void>;
+  private readonly projectsReady: Promise<void>;
+
+  constructor(browserTools: BrowserTools) {
+    this.unregisterTools = [
+      browserTools.register({
+        name: 'filter_projects',
+        description: 'Filter the projects displayed on the current projects page.',
+        inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'Search text; empty clears the filter.' } }, required: ['query'], additionalProperties: false },
+        execute: input => {
+          const query = input['query'];
+          if (typeof query !== 'string') {
+            throw new Error('Invalid project filter.');
+          }
+          if (this.loadError || !this.projects.length) {
+            throw new Error('Projects are not available yet.');
+          }
+          this.projectFilter = query.trim();
+          return { filter: this.projectFilter, count: this.filteredProjects.length };
+        }
+      }),
+      browserTools.register({
+        name: 'scroll_to_project',
+        description: 'Scroll to a project on the current projects page.',
+        inputSchema: { type: 'object', properties: { project: { type: 'string', description: 'Project title.' } }, required: ['project'], additionalProperties: false },
+        execute: async input => {
+          await this.projectsReady;
+          const query = stringArgument(input, 'project').toLocaleLowerCase();
+          const matches = this.projects.filter(project => project.title.toLocaleLowerCase().includes(query));
+          if (matches.length !== 1) {
+            throw new Error('Please identify exactly one loaded project.');
+          }
+          this.projectFilter = '';
+          await new Promise<void>(resolve => setTimeout(resolve, 0));
+          const element = Array.from(document.querySelectorAll<HTMLElement>('.project-entry'))
+            .find(item => item.dataset['contextKey'] === matches[0].title);
+          if (!element) {
+            throw new Error('The project could not be displayed.');
+          }
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          return { project: matches[0].title };
+        }
+      })
+    ];
+    this.projectsReady = this.loadProjects();
+  }
+
+  protected get filteredProjects(): ProjectEntry[] {
+    const query = this.projectFilter.trim().toLocaleLowerCase();
+    return query ? this.projects.filter(project =>
+      [project.title, project.tags, project.explanation, project.thoughtProcess, project.resultsSummary]
+        .some(value => value.toLocaleLowerCase().includes(query))) : this.projects;
+  }
+
+  protected setProjectFilter(event: Event): void {
+    if (event.target instanceof HTMLInputElement) {
+      this.projectFilter = event.target.value;
+    }
   }
 
   // MARKER: PROJECT_MEDIA_OBSERVER_START - Prepare GIF previews only for nearby galleries
@@ -422,6 +526,7 @@ export class ProjectListComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.unregisterTools.forEach(unregister => unregister());
     this.mediaObserver?.disconnect();
     this.mediaAbort.abort();
     this.clearGifRotation();
@@ -815,7 +920,7 @@ interface HobbyManifest {
     }
   `]
 })
-export class HobbyListComponent {
+export class HobbyListComponent implements OnDestroy {
   protected hobbies: HobbyEntry[] = [];
   protected selectedHobby = 'All';
   protected loadError = '';
@@ -830,8 +935,28 @@ export class HobbyListComponent {
       : this.hobbies.filter((hobby) => hobby.associatedHobby === this.selectedHobby);
   }
 
-  constructor() {
+  private readonly unregisterTool: () => void;
+
+  constructor(browserTools: BrowserTools) {
+    this.unregisterTool = browserTools.register({
+      name: 'filter_hobbies',
+      description: 'Select an existing hobby category on the hobbies page.',
+      inputSchema: { type: 'object', properties: { category: { type: 'string', description: 'Hobby category, or All.' } }, required: ['category'], additionalProperties: false },
+      execute: input => {
+        const category = stringArgument(input, 'category');
+        const selected = this.filters.find(filter => filter.toLocaleLowerCase() === category.toLocaleLowerCase());
+        if (!selected || (selected === 'All' && !this.hobbies.length)) {
+          throw new Error('Hobby category is unavailable.');
+        }
+        this.selectedHobby = selected;
+        return { category: selected, count: this.filteredHobbies.length };
+      }
+    });
     void this.loadHobbies();
+  }
+
+  ngOnDestroy(): void {
+    this.unregisterTool();
   }
 
   private async loadHobbies(): Promise<void> {
@@ -1281,6 +1406,12 @@ function shayariDateValue(date: string): number {
       } @else if (verifiedUser.user() && shayari.length === 0) {
         <p class="shayari-intro">No shayari found.</p>
       } @else if (verifiedUser.user()) {
+        <label class="shayari-filter">Filter shayari
+          <input type="search" [value]="shayariFilter" (input)="setShayariFilter($event)" placeholder="Search text or date">
+        </label>
+        @if (!filteredShayari.length) {
+          <p role="status">No shayari match this filter.</p>
+        }
         <div class="shayari-grid" [class.masonry]="masonry">
           @for (entry of visibleShayari; track $index) {
             <article
@@ -1300,7 +1431,7 @@ function shayariDateValue(date: string): number {
             </article>
           }
         </div>
-        @if (shayari.length > 5 && !showAllShayari) {
+        @if (filteredShayari.length > 5 && !showAllShayari) {
           <div class="shayari-more">
             <button type="button" (click)="showAllShayari = true">See more shayari</button>
           </div>
@@ -1314,6 +1445,8 @@ function shayariDateValue(date: string): number {
     .shayari-page h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(55px, 9vw, 112px); letter-spacing: -.07em; line-height: .9; margin: 0 0 35px; max-width: 850px; }
     .shayari-page h1 em { color: #f45b36; font-style: normal; }
     .shayari-intro { color: #716f6a; font-size: 16px; line-height: 1.7; margin: 0; max-width: 680px; }
+    .shayari-filter { display: grid; gap: 8px; margin-top: 45px; max-width: 360px; font-size: 12px; font-weight: 700; }
+    .shayari-filter input { background: transparent; border: 1px solid #b9b3aa; color: inherit; font: inherit; padding: 12px; }
     .shayari-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; margin-top: 55px; }
     .shayari-grid.masonry { grid-auto-flow: row; grid-auto-rows: 8px; }
     .shayari-card { background: rgba(244,91,54,.15); border: 1px solid rgba(244,91,54,.28); border-radius: 12px; color: #fff; grid-column: span 6; min-width: 0; }
@@ -1361,6 +1494,7 @@ export class ShayariComponent implements AfterViewInit, OnDestroy {
   protected loadingShayari = true;
   protected masonry = typeof ResizeObserver !== 'undefined';
   protected showAllShayari = false;
+  protected shayariFilter = '';
   protected showShayariForm = false;
   protected editorOpened = false;
   private resizeObserver?: ResizeObserver;
@@ -1370,7 +1504,33 @@ export class ShayariComponent implements AfterViewInit, OnDestroy {
   private viewReady = false;
   private requestedToken: string | null = null;
 
-  constructor(private readonly meta: Meta, protected readonly verifiedUser: VerifiedUserService) {
+  private readonly unregisterTool: () => void;
+
+  constructor(private readonly meta: Meta, protected readonly verifiedUser: VerifiedUserService, browserTools: BrowserTools) {
+    this.unregisterTool = browserTools.register({
+      name: 'filter_shayari',
+      description: 'Filter loaded shayari on the shayari page. Sign-in is required.',
+      inputSchema: { type: 'object', properties: { query: { type: 'string', description: 'Search text or date; empty clears the filter.' } }, required: ['query'], additionalProperties: false },
+      execute: input => {
+        if (!this.verifiedUser.ready()) {
+          throw new Error('Sign-in is still being checked.');
+        }
+        if (!this.verifiedUser.user() || !this.verifiedUser.getAccessToken()) {
+          this.verificationDialog?.open();
+          throw new Error('Sign in before filtering shayari.');
+        }
+        if (this.loadingShayari || this.loadError) {
+          throw new Error('Shayari is not available yet.');
+        }
+        const query = input['query'];
+        if (typeof query !== 'string') {
+          throw new Error('Invalid shayari filter.');
+        }
+        this.shayariFilter = query.trim();
+        this.showAllShayari = true;
+        return { count: this.filteredShayari.length };
+      }
+    });
     this.meta.updateTag({ name: 'robots', content: 'noindex, nofollow' });
     effect(() => {
       this.verifiedUser.ready();
@@ -1380,7 +1540,20 @@ export class ShayariComponent implements AfterViewInit, OnDestroy {
   }
 
   protected get visibleShayari(): ShayariCard[] {
-    return this.showAllShayari ? this.shayari : this.shayari.slice(0, 5);
+    return this.showAllShayari ? this.filteredShayari : this.filteredShayari.slice(0, 5);
+  }
+
+  protected get filteredShayari(): ShayariCard[] {
+    const query = this.shayariFilter.trim().toLocaleLowerCase();
+    return query ? this.shayari.filter(entry =>
+      entry.text.toLocaleLowerCase().includes(query) || entry.date.toLocaleLowerCase().includes(query)) : this.shayari;
+  }
+
+  protected setShayariFilter(event: Event): void {
+    if (event.target instanceof HTMLInputElement) {
+      this.shayariFilter = event.target.value;
+      this.showAllShayari = true;
+    }
   }
 
   protected toggleShayariForm(): void {
@@ -1398,6 +1571,7 @@ export class ShayariComponent implements AfterViewInit, OnDestroy {
         this.showShayariForm = false;
         this.editorOpened = false;
         this.showAllShayari = false;
+        this.shayariFilter = '';
         void this.loadShayari();
       }
     } else {
@@ -1434,6 +1608,7 @@ export class ShayariComponent implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.unregisterTool();
     this.destroyed = true;
     this.loadController?.abort();
     this.cardChanges?.unsubscribe();

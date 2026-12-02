@@ -7,6 +7,9 @@ import { readIntelliChatFinalAnswer } from './intelli-chat-stream';
 import { VerifiedUserService } from './verified-user.service';
 import { VerificationDialogComponent } from './app.routes';
 import { ChatSessionChannel, ChatSessionState, clearLegacyChatSnapshots, createChatSessionChannel } from './chat-session';
+import { BrowserTools } from './browser-tools';
+import { registerPortfolioTools } from './portfolio-browser-tools';
+import { findPortfolioContent, readPortfolioContent } from './portfolio-tool-content';
 
 // MARKER: INTERFACES_SECTION - Data structure definitions for portfolio content
 interface PortfolioItem {
@@ -151,7 +154,8 @@ export class AppComponent implements OnDestroy {
   constructor(
     protected readonly router: Router,
     protected readonly verifiedUser: VerifiedUserService,
-    private readonly zone: NgZone
+    private readonly zone: NgZone,
+    private readonly browserTools: BrowserTools
   ) {
     clearLegacyChatSnapshots();
     effect(() => {
@@ -160,6 +164,148 @@ export class AppComponent implements OnDestroy {
       }
     });
     this.initializeTheme();
+    this.unregisterPortfolioTools = registerPortfolioTools(this.browserTools, {
+      currentPage: () => {
+        const path = this.router.url.split(/[?#]/)[0];
+        const publicPages = ['/', '/me', '/projects', '/experience', '/gallery', '/vision-mission'];
+        const visibleContent = publicPages.includes(path)
+          ? Array.from(document.querySelectorAll<HTMLElement>('main article, main section'))
+            .filter(element => {
+              const rect = element.getBoundingClientRect();
+              return rect.width > 0 && rect.height > 0 && rect.top < window.innerHeight && rect.bottom > 0;
+            })
+            .map(element => element.innerText.trim())
+            .filter(Boolean)
+            .slice(0, 3)
+            .map(text => text.slice(0, 1500))
+          : [];
+        return {
+          path,
+          heading: document.querySelector<HTMLElement>('main h1')?.innerText.trim() || document.title,
+          visibleContent
+        };
+      },
+      navigate: async page => {
+        if (!await this.router.navigateByUrl(page)) {
+          throw new Error('Navigation was cancelled.');
+        }
+        return { page };
+      },
+      showSection: async section => {
+        const needle = section.toLocaleLowerCase();
+        const elements = Array.from(document.querySelectorAll<HTMLElement>('main [id], main [data-context-key], main h1, main h2, main h3'));
+        const match = elements.find(element =>
+          element.id.toLocaleLowerCase() === needle ||
+          element.dataset['contextKey']?.toLocaleLowerCase() === needle ||
+          (/^H[123]$/.test(element.tagName) && element.innerText.trim().toLocaleLowerCase() === needle)
+        );
+        if (!match) {
+          throw new Error('Section not found on the current page.');
+        }
+        match.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        return { section };
+      },
+      showProject: async project => {
+        if (this.router.url.split(/[?#]/)[0] !== '/projects' && !await this.router.navigateByUrl('/projects')) {
+          throw new Error('Navigation to projects was cancelled.');
+        }
+        await this.browserTools.waitFor('scroll_to_project');
+        return this.browserTools.execute('scroll_to_project', { project });
+      },
+      setTheme: theme => {
+        if (this.themeMode !== theme) {
+          this.toggleTheme();
+        }
+        return { theme: this.themeMode };
+      },
+      openChat: expanded => {
+        if (this.isChatRoute) {
+          return { view: 'expanded', alreadyOpen: true };
+        }
+        if (expanded) {
+          if (!this.expandChat()) {
+            throw new Error(this.chatError || 'Could not open the expanded chat.');
+          }
+        } else {
+          this.chatOpen = true;
+        }
+        return { view: expanded ? 'expanded' : 'embedded' };
+      },
+      analyze: async topic => {
+        if (this.isChatRoute || this.chatBusy || this.chatRequiresSignIn || !this.verifiedUser.ready() || !this.intelliChatEndpoint) {
+          throw new Error('The embedded chat is not ready to start an analysis.');
+        }
+        this.chatInput = `Give me a detailed analysis of ${topic}.`;
+        this.chatOpen = true;
+        if (!this.expandChat()) {
+          throw new Error(this.chatError || 'Could not open the expanded chat.');
+        }
+        void this.sendChatMessage();
+        return { status: 'started' };
+      },
+      openSignIn: () => {
+        if (this.verifiedUser.user()) {
+          return { status: 'already_signed_in' };
+        }
+        if (!this.signInDialog) {
+          throw new Error('Sign-in is unavailable.');
+        }
+        this.signInDialog.open();
+        return { status: 'prompt_opened' };
+      },
+      downloadResume: async () => {
+        this.prepareResumeDownload();
+        await this.resumePreparation;
+        if (!this.resumeHref) {
+          throw new Error('The resume is unavailable.');
+        }
+        const link = document.createElement('a');
+        link.href = this.resumeHref;
+        link.download = 'Aditya-Pokharkar-Resume.pdf';
+        link.click();
+        return { status: 'download_requested' };
+      },
+      emailResume: async () => {
+        if (!this.verifiedUser.getAccessToken()) {
+          this.signInDialog?.open();
+          throw new Error('Sign in before requesting a resume email.');
+        }
+        if (!window.confirm('Email the resume to your verified Google address?')) {
+          throw new Error('Resume email cancelled.');
+        }
+        if (this.resumeEmailSending) {
+          throw new Error('A resume email is already in progress.');
+        }
+        await this.emailResume();
+        if (!this.resumeEmailMessage) {
+          throw new Error(this.resumeEmailError || 'The resume email could not be confirmed.');
+        }
+        return { status: 'sent' };
+      },
+      openProjectLink: async (project, kind) => {
+        const matches = findPortfolioContent(await readPortfolioContent('projects'), project);
+        if (matches.length !== 1) {
+          throw new Error('Please identify exactly one project.');
+        }
+        const value = matches[0][kind === 'github' ? 'githubLink' : 'trialLink'];
+        if (typeof value !== 'string') {
+          throw new Error('Project link is unavailable.');
+        }
+        const url = new URL(value);
+        if (url.protocol !== 'https:') {
+          throw new Error('Project link is not a secure HTTPS URL.');
+        }
+        if (!window.confirm(`Open the ${kind} link for ${String(matches[0]['title'])}?\n${url.origin}`)) {
+          throw new Error('Opening the project link was cancelled.');
+        }
+        const link = document.createElement('a');
+        link.href = url.href;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.click();
+        return { status: 'open_requested' };
+      }
+    });
     void this.loadHomeData();
     void this.loadProfile();
     this.contextQuestions = this.loadContextQuestions();
@@ -175,8 +321,10 @@ export class AppComponent implements OnDestroy {
   }
 
   private readonly routerEvents;
+  private readonly unregisterPortfolioTools: () => void;
 
   ngOnDestroy(): void {
+    this.unregisterPortfolioTools();
     this.chatSessionSync?.close();
     this.cancelContextHover();
     if (this.contextStatusTimer !== undefined) {
@@ -268,6 +416,8 @@ export class AppComponent implements OnDestroy {
   ];
   @ViewChild(VerificationDialogComponent)
   private chatVerificationDialog?: VerificationDialogComponent;
+  @ViewChild('signInDialog')
+  private signInDialog?: VerificationDialogComponent;
   // MARKER: CHAT_SYSTEM_END
 
   // MARKER: PORTFOLIO_ARRAYS_SECTION - Skills, interests, projects, experience, education
@@ -1181,14 +1331,14 @@ export class AppComponent implements OnDestroy {
     this.chatError = '';
   }
 
-  protected expandChat(): void {
+  protected expandChat(): boolean {
     let newChannel: ChatSessionChannel | undefined;
     let sessionId = this.chatSessionId;
 
     if (!sessionId) {
       if (typeof crypto.randomUUID !== 'function') {
         this.chatError = 'This browser cannot securely open a synchronized chat window. Continue chatting here instead.';
-        return;
+        return false;
       }
 
       sessionId = crypto.randomUUID();
@@ -1199,7 +1349,7 @@ export class AppComponent implements OnDestroy {
       );
       if (!channel) {
         this.chatError = 'This browser does not support private live chat handoff. Continue chatting here instead.';
-        return;
+        return false;
       }
       this.chatSessionSync = channel;
       this.chatSessionId = sessionId;
@@ -1209,12 +1359,16 @@ export class AppComponent implements OnDestroy {
     const chatUrl = new URL('/chat', window.location.origin);
     chatUrl.hash = sessionId;
     const chatWindow = window.open(chatUrl.href, 'AditysAI', 'width=900,height=700,resizable=yes,scrollbars=yes');
-    if (!chatWindow && newChannel) {
-      newChannel.close();
-      this.chatSessionSync = undefined;
-      this.chatSessionId = undefined;
+    if (!chatWindow) {
+      if (newChannel) {
+        newChannel.close();
+        this.chatSessionSync = undefined;
+        this.chatSessionId = undefined;
+      }
       this.chatError = 'Allow pop-ups for this site to open the full chat window.';
+      return false;
     }
+    return true;
   }
 
   protected onChatInputChange(value: string): void {

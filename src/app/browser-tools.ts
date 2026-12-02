@@ -125,6 +125,11 @@ export class BrowserTools {
     return tool.execute(validateToolInput(tool, input));
   }
 
+  // MARKER: CHAT_TOOL_DISCOVERY - Advertise only tools registered in this document
+  listNames(): string[] {
+    return [...this.tools.keys()];
+  }
+
   async waitFor(name: string): Promise<void> {
     if (this.tools.has(name)) {
       return;

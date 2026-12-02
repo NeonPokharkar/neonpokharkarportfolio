@@ -64,6 +64,19 @@ Every important section in your code has a **marker comment**:
 | `STATIC_DISCOVERY_TESTS` | Checks generated sitemap and page content | Static generation tests |
 | `STATIC_DISCOVERY_CI` | Runs static checks before deploying GitHub Pages | Deployment validation |
 
+### Browser agent integration
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `WEBMCP_CHAT_PROTOCOL_START/END` | Backend turn loop and in-memory tool execution ledger | `src/app/webmcp-chat.ts` | Chat protocol and retry safety |
+| `CHAT_TOOL_DISCOVERY` | Lists registered tools in the current document | `src/app/browser-tools.ts` | Tool availability |
+| `EMBEDDED_AGENT_STATE` | Keeps embedded chat credentials and pending calls local | `src/app/app.component.ts` | Embedded chat state |
+| `EMBEDDED_AGENT_RETRY_START/END` | Retries or cancels an uncertain chat request | `src/app/app.component.ts` | Recovery behavior |
+| `AGENT_WINDOW_CLOSURE` | Releases the expanded composer when the portfolio window leaves | `src/app/app.component.ts` | Cross-window recovery |
+| `EMBEDDED_AGENT_RETRY` | Retry and cancel controls | `src/app/app.component.html` | Recovery UI |
+| `EXPANDED_CHAT_AGENT_NOTICE` | Explains separate chat context and recovery | `src/app/chat-page.component.html` | Expanded chat guidance |
+| `WEBMCP_CHAT_TESTS` | Tests protocol, credentials and replay safety | `scripts/webmcp-chat.test.mjs` | Agent regression tests |
+
 ### TypeScript Component (`src/app/app.component.ts`)
 
 | Marker | Purpose | Edit For | Line ~ |

@@ -48,7 +48,7 @@ The current browser session keeps the bearer token in an in-memory `VerifiedUser
 For the API host:
 
 - Require and validate the bearer token on every protected endpoint. Do not silently fall back to an authenticated cookie.
-- Allow only the production site origin (`https://neonpokharkar.com`, and an explicitly needed `www` origin) in CORS. Return `Vary: Origin`; allow only the required methods and headers (`Authorization`, `Content-Type`, and `X-Ingest-OTP` where needed). Do not combine wildcard origins with credentials.
+- Allow only the production site origin (`https://neonpokharkar.com`, and an explicitly needed `www` origin) in CORS. Return `Vary: Origin`; allow only the required methods and headers (`Authorization`, `Content-Type`, `X-Chat-Context`, and `X-Ingest-OTP` where needed). Do not combine wildcard origins with credentials.
 - Do not enable `Access-Control-Allow-Credentials` unless cookie authentication is intentionally introduced.
 - Validate `Origin` on state-changing requests as defense in depth. CORS is not a substitute for authorization or CSRF protection.
 - If cookie authentication is added later, use `Secure`, `HttpOnly`, and an appropriate `SameSite` value, retain strict Origin validation, and require a CSRF token for state-changing requests. Revisit OAuth callback and cross-site navigation behavior before selecting `SameSite=Strict`.
@@ -58,7 +58,7 @@ For the API host:
 
 The embedded widget and the expanded `/chat` page exchange only chat messages, the current draft, conversation context, and busy/sign-in-required flags over a per-window `BroadcastChannel`. Its random ID is kept in the URL fragment (not sent in HTTP requests); state is not written to `localStorage` or `sessionStorage`, and the bearer token is not included. Old chat snapshots in `sessionStorage` are cleared on app startup. Closing the page ends its channel connection. A user who edits both composers at once can have the draft replaced by the most recently synchronized state; use one composer at a time.
 
-Keep the channel same-origin and ephemeral. Do not persist or log its payloads, include authentication data in it, or reuse its random ID for unrelated tabs. The backend still receives submitted prompts as part of normal chat requests; apply the API's data-retention, access-control, and log-redaction policies there. Warn users not to submit secrets or other people's sensitive information.
+Keep the channel same-origin and ephemeral. Do not persist or log its payloads, include authentication data in it, or reuse its random ID for unrelated tabs. The embedded WebMCP chat's anonymous context credential, conversation ID and tool execution ledger remain in the originating document's memory and are not shared over this channel. The expanded window continues to use the legacy chat API; its backend conversation context is separate. The backend still receives submitted prompts as part of normal chat requests; apply the API's data-retention, access-control, and log-redaction policies there. Warn users not to submit secrets or other people's sensitive information.
 
 ## Verification checklist
 

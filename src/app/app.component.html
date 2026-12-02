@@ -433,7 +433,11 @@
         <div class="chat-message" [class.chat-message-user]="message.role === 'user'">
           <span class="chat-role">{{ message.role === 'user' ? 'You' : 'AI' }}</span>
           @if (message.role === 'assistant' && !message.content.trim()) {
-            <p class="chat-typing">Thinking<span>.</span><span>.</span><span>.</span></p>
+            @if (chatBusy) {
+              <p class="chat-typing">Thinking<span>.</span><span>.</span><span>.</span></p>
+            } @else {
+              <p>Request paused.</p>
+            }
           } @else {
             <p>{{ message.content }}</p>
           }
@@ -443,6 +447,11 @@
 
     @if (chatError) {
       <p class="chat-error">{{ chatError }}</p>
+    }
+    <!-- MARKER: EMBEDDED_AGENT_RETRY - Recover uncertain requests without replaying actions -->
+    @if (canRetryAgent) {
+      <button type="button" (click)="retryAgent()" [disabled]="chatBusy">Retry previous request</button>
+      <button type="button" (click)="cancelAgent()" [disabled]="chatBusy">Cancel request</button>
     }
     @if (chatRequiresSignIn) {
       <div class="chat-auth-prompt" role="status">
@@ -458,13 +467,13 @@
         (ngModelChange)="onChatInputChange($event)"
         placeholder="Ask a question..."
         rows="1"
-        [disabled]="chatBusy || chatRequiresSignIn"
+        [disabled]="chatBusy || chatRequiresSignIn || canRetryAgent"
         aria-label="Message for AI assistant"
         (input)="resizeChatInput($event)"
         (keydown)="onChatInputKeydown($event)"></textarea>
-      <button type="submit" [disabled]="chatBusy || chatRequiresSignIn || !chatInput.trim()" aria-label="Send message">↗</button>
+      <button type="submit" [disabled]="chatBusy || chatRequiresSignIn || canRetryAgent || !chatInput.trim()" aria-label="Send message">↗</button>
     </form>
-    <p class="chat-footnote">Connected to the portfolio AI assistant</p>
+    <p class="chat-footnote">Expanded chat uses a separate conversation context.</p>
   </aside>
   <!-- MARKER: CHAT_PANEL_END -->
 }

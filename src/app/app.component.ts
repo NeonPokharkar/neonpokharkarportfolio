@@ -2,8 +2,8 @@
 import { Component, effect, HostListener, NgZone, OnDestroy, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { chatAuthenticationPrompt, createChatRequestHeaders, isChatAuthenticationRequired } from './chat-auth';
-import { readIntelliChatFinalAnswer } from './intelli-chat-stream';
+import { chatAuthenticationPrompt } from './chat-auth';
+import { WebMcpChat, WebMcpChatError } from './webmcp-chat';
 import { VerifiedUserService } from './verified-user.service';
 import { VerificationDialogComponent } from './app.routes';
 import { ChatSessionChannel, ChatSessionState, clearLegacyChatSnapshots, createChatSessionChannel } from './chat-session';
@@ -400,6 +400,10 @@ export class AppComponent implements OnDestroy {
   // MARKER: CHAT_SYSTEM_START - AI chat state, messages, input, busy state
   private conversationSummary = '';
   private lastRelevantConversation = '';
+  // MARKER: EMBEDDED_AGENT_STATE - Keep backend credentials and pending calls within this document
+  private webMcpChat?: WebMcpChat;
+  private pendingAssistantIndex = -1;
+  private agentInFlight = false;
   protected chatOpen = false;
   protected chatBusy = false;
   protected chatInput = '';
@@ -1382,22 +1386,33 @@ export class AppComponent implements OnDestroy {
       draft: this.chatInput,
       conversationSummary: this.conversationSummary,
       lastRelevantConversation: this.lastRelevantConversation,
-      busy: this.chatBusy,
+      busy: this.chatBusy || this.canRetryAgent,
       requiresSignIn: this.chatRequiresSignIn
     };
   }
 
   private applyChatSessionState(state: ChatSessionState): void {
+    if (this.agentInFlight || this.canRetryAgent) {
+      return;
+    }
     this.chatMessages.splice(1, this.chatMessages.length - 1, ...state.messages);
     this.chatInput = state.draft;
     this.conversationSummary = state.conversationSummary;
     this.lastRelevantConversation = state.lastRelevantConversation;
-    this.chatBusy = state.busy;
+    this.chatBusy = state.busy || this.agentInFlight;
     this.chatRequiresSignIn = state.requiresSignIn;
   }
 
   private publishChatSessionState(): void {
     this.chatSessionSync?.publish(this.getChatSessionState());
+  }
+
+  // MARKER: AGENT_WINDOW_CLOSURE - Release the expanded composer when this document leaves
+  @HostListener('window:pagehide')
+  protected releaseChatOnPageHide(): void {
+    if (this.agentInFlight || this.canRetryAgent) {
+      this.chatSessionSync?.publish({ ...this.getChatSessionState(), busy: false });
+    }
   }
 
   // MARKER: CHAT_SYSTEM_START - AI chat message handling with Intelli Chat API
@@ -1451,68 +1466,115 @@ export class AppComponent implements OnDestroy {
       this.chatError = 'The AI chat endpoint is not available yet. Please try again shortly.';
       return;
     }
+    if (content.length > 4000) {
+      this.chatError = 'Messages must be no longer than 4,000 characters.';
+      return;
+    }
+
+    this.webMcpChat ??= new WebMcpChat(
+      this.intelliChatEndpoint,
+      this.browserTools,
+      () => this.verifiedUser.getAccessToken(),
+      () => this.router.url
+    );
+    if (this.webMcpChat.canRetry) {
+      this.chatError = 'Retry the previous request before sending a new message.';
+      return;
+    }
 
     this.chatMessages.push({ role: 'user', content });
     this.chatInput = '';
     this.chatError = '';
     this.chatRequiresSignIn = false;
     this.chatBusy = true;
+    this.agentInFlight = true;
     const assistantMessage: ChatMessage = { role: 'assistant', content: '' };
+    this.pendingAssistantIndex = this.chatMessages.length;
     this.chatMessages.push(assistantMessage);
     this.publishChatSessionState();
 
     try {
-      const accessToken = this.verifiedUser.getAccessToken();
-      const response = await fetch(this.intelliChatEndpoint, {
-        method: 'POST',
-        headers: createChatRequestHeaders(accessToken),
-        body: JSON.stringify({
-          query: content,
-          conversation_summary: this.conversationSummary,
-          last_relevant_conversation: this.lastRelevantConversation
-        })
-      });
-
-      if (await isChatAuthenticationRequired(response)) {
-        if (accessToken) {
-          this.verifiedUser.clear();
-        }
-        this.chatMessages.splice(this.chatMessages.indexOf(assistantMessage), 1);
-        this.chatRequiresSignIn = true;
-        this.publishChatSessionState();
-        return;
-      }
-
-      if (!response.ok) {
-        throw new Error(`The AI chat server returned HTTP ${response.status}.`);
-      }
-
-      assistantMessage.content = await readIntelliChatFinalAnswer(
-        response,
-        (answer) => {
-          assistantMessage.content = answer;
-          this.publishChatSessionState();
-        }
-      );
-
-      this.conversationSummary = [this.conversationSummary, this.lastRelevantConversation]
-        .filter(Boolean)
-        .join('\n');
-      this.lastRelevantConversation = `User: ${content}\nAssistant: ${assistantMessage.content}`;
-      this.publishChatSessionState();
+      this.completeAgentAnswer(await this.webMcpChat.start(content));
     } catch (error: unknown) {
-      const assistantMessageIndex = this.chatMessages.indexOf(assistantMessage);
-      if (assistantMessageIndex !== -1) {
-        this.chatMessages.splice(assistantMessageIndex, 1);
-      }
-      this.chatError = error instanceof Error
-        ? `${error.message} Make sure the API is running at ${this.intelliChatEndpoint} and allows requests from this app.`
-        : `Unable to connect to the AI chat server at ${this.intelliChatEndpoint}.`;
-      this.publishChatSessionState();
+      this.handleAgentError(error);
     } finally {
+      this.agentInFlight = false;
       this.chatBusy = false;
       this.publishChatSessionState();
     }
   }
+
+  // MARKER: EMBEDDED_AGENT_RETRY_START - Retry the exact request without repeating browser actions
+  protected get canRetryAgent(): boolean {
+    return this.webMcpChat?.canRetry ?? false;
+  }
+
+  protected async retryAgent(): Promise<void> {
+    if (!this.webMcpChat?.canRetry || this.chatBusy) {
+      return;
+    }
+    this.chatBusy = true;
+    this.agentInFlight = true;
+    this.chatError = '';
+    this.publishChatSessionState();
+    try {
+      this.completeAgentAnswer(await this.webMcpChat.resume());
+    } catch (error: unknown) {
+      this.handleAgentError(error);
+    } finally {
+      this.agentInFlight = false;
+      this.chatBusy = false;
+      this.publishChatSessionState();
+    }
+  }
+
+  protected async cancelAgent(): Promise<void> {
+    if (!this.webMcpChat?.canRetry || this.chatBusy) {
+      return;
+    }
+    this.chatBusy = true;
+    this.agentInFlight = true;
+    this.publishChatSessionState();
+    try {
+      const cancelled = await this.webMcpChat.cancel();
+      this.handleAgentError(new Error(cancelled
+        ? 'Request cancelled. Any action already started may still have occurred.'
+        : 'Request abandoned; the server may still process it. Any action already started may still have occurred.'));
+    } catch (error: unknown) {
+      this.handleAgentError(error);
+    } finally {
+      this.agentInFlight = false;
+      this.chatBusy = false;
+      this.publishChatSessionState();
+    }
+  }
+
+  private completeAgentAnswer(answer: string): void {
+    const message = this.chatMessages[this.pendingAssistantIndex];
+    if (!message || message.role !== 'assistant') {
+      throw new Error('The chat conversation changed while the response was being processed.');
+    }
+    message.content = answer;
+    const question = this.chatMessages[this.pendingAssistantIndex - 1]?.content ?? '';
+    this.conversationSummary = [this.conversationSummary, this.lastRelevantConversation].filter(Boolean).join('\n');
+    this.lastRelevantConversation = `User: ${question}\nAssistant: ${answer}`;
+    this.pendingAssistantIndex = -1;
+  }
+
+  private handleAgentError(error: unknown): void {
+    if (error instanceof WebMcpChatError && error.invalidSession) {
+      this.verifiedUser.clear();
+    }
+    this.chatRequiresSignIn = error instanceof WebMcpChatError && error.signInRequired;
+    this.chatError = error instanceof Error ? error.message : 'The chat request failed.';
+    if (!this.canRetryAgent) {
+      const message = this.chatMessages[this.pendingAssistantIndex];
+      if (message?.role === 'assistant' && !message.content) {
+        this.chatMessages.splice(this.pendingAssistantIndex, 1);
+      }
+      this.pendingAssistantIndex = -1;
+    }
+  }
+  // MARKER: EMBEDDED_AGENT_RETRY_END
   // MARKER: CHAT_SYSTEM_END
 }

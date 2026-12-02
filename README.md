@@ -31,12 +31,22 @@ pages are open. Shayari filtering requires an authenticated session. Filling
 the contact form, emailing the resume, and opening an external project link
 require confirmation; filling the form never submits it.
 
-WebMCP support is experimental and may require a browser flag or origin trial.
-Without it, the site continues to work normally. The existing chat endpoint
-does not yet call these tools: connecting chat requires the backend tool-call
-contract and a separately designed bridge for the expanded chat window.
-The browser registry validates inputs and exposes `execute` for a future
-integration; it does not fetch or trust a backend-supplied catalog.
+The embedded chat uses the version 1 `/webmcp-chat` API on the configured API
+origin. It validates the backend catalog and each call against both the
+catalog and the local registry, then returns validated results to the backend.
+The backend supplies the final response rather than streaming partial text.
+If a request has an uncertain outcome, use Retry to resume it without repeating
+a browser action; Cancel cannot undo an action that has already occurred.
+Anonymous context credentials and the execution ledger stay in memory.
+
+The expanded `/chat` page still uses the existing streaming `/intelli-chat`
+API. Messages and drafts synchronize between windows, but backend conversation
+history does not: the expanded chat has its own legacy context, and it cannot
+execute tools in the portfolio window. Use one composer at a time.
+
+WebMCP browser registration is experimental and may require a browser flag or
+origin trial. The embedded chat can invoke its local registry even when the
+browser does not support WebMCP.
 
 Project details load independently of media. Gallery images load lazily, and
 animated previews are prepared when their gallery approaches the viewport.

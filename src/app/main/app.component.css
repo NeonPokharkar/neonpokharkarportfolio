@@ -48,6 +48,8 @@
 }
 nav { display: flex; gap: 28px; }
 .menu-toggle, .nav-backdrop, .nav-drawer-header { display: none; }
+/* MARKER: MOBILE_DRAWER_PROFILE_STYLES - Hide drawer account options outside the mobile layout */
+.nav-drawer-profile { display: none; }
 nav a, .header-link { font-size: 13px; font-weight: 600; }
 nav a { color: var(--theme-muted-ink); position: relative; transition: color .2s ease; }
 nav a:hover { color: var(--theme-ink); }
@@ -348,12 +350,18 @@ footer a { color: var(--theme-ink); font-weight: 700; }
   .menu-toggle-icon { display: flex; flex-direction: column; gap: 4px; width: 20px; }
   .menu-toggle-icon span { background: var(--theme-ink); display: block; height: 2px; width: 100%; }
   .nav-backdrop { background: var(--theme-hex-1c1b1a99); border: 0; display: block; inset: 0; position: fixed; z-index: 25; }
-  nav { background: var(--theme-paper); box-shadow: -12px 0 35px var(--theme-hex-1c1b1a26); display: flex; flex-direction: column; gap: 0; height: 100dvh; justify-content: flex-start; padding: 26px 26px 40px; position: fixed; right: 0; top: 0; transform: translateX(100%); transition: transform .25s ease; width: min(82vw, 330px); z-index: 30; }
+  nav { background: var(--theme-paper); box-shadow: -12px 0 35px var(--theme-hex-1c1b1a26); display: flex; flex-direction: column; gap: 0; height: 100dvh; justify-content: flex-start; overflow-y: auto; padding: 26px 26px 40px; position: fixed; right: 0; top: 0; transform: translateX(100%); transition: transform .25s ease; width: min(82vw, 330px); z-index: 30; }
   nav.menu-open { transform: translateX(0); }
-  nav a { border-bottom: 1px solid var(--theme-hex-dedbd4); color: var(--theme-muted-ink); font-size: 17px; padding: 16px 0; }
+  nav a { border-bottom: 1px solid var(--theme-hex-dedbd4); color: var(--theme-muted-ink); flex-shrink: 0; font-size: 17px; padding: 16px 0; }
   nav a.active { margin: 0; padding: 12px 14px; }
   .nav-drawer-header { align-items: center; border-bottom: 1px solid var(--theme-ink); display: flex; font-family: 'Space Grotesk', sans-serif; font-size: 20px; font-weight: 700; justify-content: space-between; margin-bottom: 10px; padding-bottom: 18px; }
   .nav-drawer-header button { background: transparent; border: 0; color: var(--theme-ink); cursor: pointer; font-size: 30px; font-weight: 300; line-height: 1; padding: 0 2px; }
+  /* MARKER: MOBILE_DRAWER_PROFILE_LAYOUT - Keep account options readable and reachable in the drawer */
+  .nav-drawer-header, .nav-drawer-profile { flex-shrink: 0; }
+  .nav-drawer-profile { border-bottom: 1px solid var(--theme-light-border); display: block; padding: 8px 0 12px; }
+  .nav-drawer-profile-identity { align-items: center; display: flex; font-size: 13px; gap: 10px; overflow-wrap: anywhere; }
+  .nav-drawer-profile .profile-relationship { padding: 10px 0 4px; white-space: normal; }
+  .nav-drawer-profile .profile-signout { margin-top: 6px; }
   .header-link { display: none; }
   .header-actions { margin-left: auto; }
 }

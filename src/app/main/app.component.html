@@ -25,6 +25,28 @@
       <span>Explore</span>
       <button type="button" (click)="closeMenu()" aria-label="Close navigation menu">×</button>
     </div>
+    <!-- MARKER: MOBILE_DRAWER_PROFILE_START - Show signed-in account options in the navigation drawer -->
+    @if (verifiedUser.user(); as user) {
+      <div class="nav-drawer-profile">
+        <div class="nav-drawer-profile-identity">
+          @if (user.picture && user.picture !== failedProfilePicture) {
+            <img class="user-profile-avatar" [src]="user.picture" alt="" referrerpolicy="no-referrer" (error)="failedProfilePicture = user.picture">
+          } @else {
+            <span class="user-profile-avatar user-profile-initial" aria-hidden="true">{{ (user.friend?.name || user.name).charAt(0).toUpperCase() }}</span>
+          }
+          <span>Signed in as <strong>{{ user.friend?.name || user.name }}</strong></span>
+        </div>
+        @if (user.friend; as friend) {
+          <p class="profile-relationship">
+            You are my {{ friend.typeOfRelationship }}
+            @if (friend.since) { since {{ friend.since }} }
+            {{ friend.cardEmoji }}.
+          </p>
+        }
+        <button class="profile-signout" type="button" (click)="signOut(); closeMenu()">Sign out</button>
+      </div>
+    }
+    <!-- MARKER: MOBILE_DRAWER_PROFILE_END -->
     <a routerLink="/" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" (click)="closeMenu()">Home<span class="nav-astronaut" aria-hidden="true"><span class="nav-astronaut-helmet"></span><span class="nav-astronaut-body"></span><span class="nav-astronaut-arm nav-astronaut-arm-left"></span><span class="nav-astronaut-arm nav-astronaut-arm-right"></span><span class="nav-astronaut-leg nav-astronaut-leg-left"></span><span class="nav-astronaut-leg nav-astronaut-leg-right"></span></span></a>
     <a routerLink="/me" routerLinkActive="active" (click)="closeMenu()">Me<span class="nav-astronaut" aria-hidden="true"><span class="nav-astronaut-helmet"></span><span class="nav-astronaut-body"></span><span class="nav-astronaut-arm nav-astronaut-arm-left"></span><span class="nav-astronaut-arm nav-astronaut-arm-right"></span><span class="nav-astronaut-leg nav-astronaut-leg-left"></span><span class="nav-astronaut-leg nav-astronaut-leg-right"></span></span></a>
     <a routerLink="/vision-mission" routerLinkActive="active" (click)="closeMenu()">Vision<span class="nav-astronaut" aria-hidden="true"><span class="nav-astronaut-helmet"></span><span class="nav-astronaut-body"></span><span class="nav-astronaut-arm nav-astronaut-arm-left"></span><span class="nav-astronaut-arm nav-astronaut-arm-right"></span><span class="nav-astronaut-leg nav-astronaut-leg-left"></span><span class="nav-astronaut-leg nav-astronaut-leg-right"></span></span></a>

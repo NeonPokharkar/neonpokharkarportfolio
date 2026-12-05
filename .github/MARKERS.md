@@ -56,6 +56,14 @@ Every important section in your code has a **marker comment**:
 
 ## 📍 All Markers by File
 
+### Mobile drawer profile
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `MOBILE_DRAWER_PROFILE_START/END` | Show signed-in account details and sign-out in the drawer | `src/app/main/app.component.html` | Drawer account options |
+| `MOBILE_DRAWER_PROFILE_STYLES` | Hide drawer account options on desktop | `src/app/main/app.component.css` | Desktop visibility |
+| `MOBILE_DRAWER_PROFILE_LAYOUT` | Lay out account options and scrollable drawer items | `src/app/main/app.component.css` | Mobile drawer appearance |
+
 ### Shared day and night theme
 
 | Marker | Purpose | File | Edit For |

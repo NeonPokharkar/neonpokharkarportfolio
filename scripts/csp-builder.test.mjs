@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
+import { securityHeaders } from './security-headers.mjs';
 
 const require = createRequire(import.meta.url);
 const { profileCsp } = require('./csp-builder/csp.cjs');
@@ -29,4 +30,18 @@ test('rejects unsafe origins and missing or duplicated placeholders', () => {
   }
   assert.throws(() => profileCsp('missing', { backendBaseUri: 'https://example.test' }), /placeholder/);
   assert.throws(() => profileCsp(shell + '__BACKEND_CONNECT_ORIGIN__', { backendBaseUri: 'https://example.test' }), /placeholder/);
+});
+
+// MARKER: PROFILE_SECURITY_HEADERS_TEST - Keep hosting CSP aligned with each built profile
+test('hosting headers follow the built CSP for each configured origin', () => {
+  for (const origin of ['https://first.example', 'https://second.example:8443']) {
+    const built = profileCsp(shell, { backendBaseUri: origin });
+    const csp = built.match(/content="([^"]+)"/)[1];
+    assert.ok(securityHeaders(built).startsWith(`Content-Security-Policy: ${csp}; frame-ancestors 'none'\n`));
+  }
+  assert.throws(() => securityHeaders(shell), /resolved CSP/);
+  assert.throws(() => securityHeaders('missing'), /resolved CSP/);
+  const built = profileCsp(shell, { backendBaseUri: 'https://example.test' });
+  assert.throws(() => securityHeaders(built + built), /resolved CSP/);
+  assert.throws(() => securityHeaders(built.replace('default-src', '&quot;default-src')), /resolved CSP/);
 });

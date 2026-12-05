@@ -49,6 +49,9 @@ and `mcpChatContext`. Angular's build and development server derive the CSP
 server after changing it. The backend must still allow the site's origin via CORS.
 The CSP builder uses Angular's experimental index transformation hooks; check
 the build and development server when upgrading Angular.
+The production build prints suggested hosting headers from its generated CSP.
+They must be applied and updated separately at a compatible CDN or proxy;
+GitHub Pages cannot configure them.
 
 Application error messages and logs omit URLs and untrusted exception details.
 Browser-generated network errors and the developer tools network panel may still

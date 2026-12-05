@@ -8,18 +8,18 @@ Configure matching CSP headers at the CDN, reverse proxy, or origin serving `htt
 
 ## Static-site response headers
 
-Use this as a starting point and verify it against the deployed build and all sign-in flows:
+Run `npm run build` to print suggested response headers derived from that build's
+meta CSP, including the profile's backend origin and the header-only
+`frame-ancestors` directive. To print them again without rebuilding, run:
 
-```text
-Content-Security-Policy: default-src 'self'; base-uri 'self'; object-src 'none'; form-action 'self'; frame-ancestors 'none'; script-src 'self' https://accounts.google.com/gsi/ https://www.google.com/recaptcha/ https://www.gstatic.com/recaptcha/; script-src-attr 'none'; img-src 'self' data: blob: https://*.googleusercontent.com; connect-src 'self' https://prflio.neonpokharkar.com https://accounts.google.com/gsi/ https://www.google.com https://www.recaptcha.net https://www.gstatic.com/recaptcha/; font-src 'self' data: https://fonts.gstatic.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style; frame-src https://accounts.google.com/gsi/ https://www.google.com/recaptcha/ https://recaptcha.google.com/recaptcha/ https://www.recaptcha.net/recaptcha/; worker-src 'self' blob:; manifest-src 'self'; media-src 'self' blob:; trusted-types angular angular#bundler portfolio-scripts goog#html recaptcha 'allow-duplicates'; require-trusted-types-for 'script'; upgrade-insecure-requests
-X-Content-Type-Options: nosniff
-Referrer-Policy: strict-origin-when-cross-origin
-X-Frame-Options: DENY
-Cross-Origin-Opener-Policy: same-origin-allow-popups
-Cross-Origin-Resource-Policy: same-origin
-Permissions-Policy: camera=(), microphone=(self), geolocation=(), payment=(), usb=()
-Strict-Transport-Security: max-age=31536000
+```sh
+node scripts/security-headers.mjs
 ```
+
+These are a starting point, not automatically deployed headers. Configure them
+at the CDN or reverse proxy and update that configuration on every backend
+origin change. Verify the deployed headers and all sign-in flows. GitHub Pages
+itself cannot apply these custom response headers.
 
 The `script-src` list covers Angular's same-origin bundles plus Google Identity Services and reCAPTCHA. Application code assigns those two external script URLs through the narrowly allowlisted `portfolio-scripts` Trusted Types policy. The `style-src 'unsafe-inline'` allowance is currently needed for Angular's runtime component styles and critical styles; keep it limited to styles. Do not add `unsafe-inline` or `unsafe-eval` to `script-src`. Google Identity Services' CSP guidance recommends the `https://accounts.google.com/gsi/` parent URL for `connect-src` and `frame-src`.
 

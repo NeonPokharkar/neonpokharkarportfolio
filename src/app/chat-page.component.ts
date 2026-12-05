@@ -4,9 +4,10 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { Marked } from 'marked';
 import { Subscription } from 'rxjs';
 import { chatAuthenticationPrompt, createChatRequestHeaders, isChatAuthenticationRequired } from './chat-auth';
-import { ChatSessionChannel, ChatSessionState, createChatSessionChannel } from './chat-session';
+import { ChatSessionChannel, ChatSessionState, ChatSessionUpdate, createChatSessionChannel } from './chat-session';
 import { readIntelliChatFinalAnswer } from './intelli-chat-stream';
 import { VerifiedUserService } from './verified-user.service';
+import { backendUrl } from './backend-config';
 
 const chatMarkdown = new Marked({
   gfm: true,
@@ -106,6 +107,9 @@ export class ChatPageComponent implements OnInit, OnDestroy {
   private initialPromptHandled = false;
   private destroyed = false;
   private chatSessionSync?: ChatSessionChannel;
+  protected chatCoordinatorReady = false;
+  private chatInFlight = false;
+  private chatAcquiring = false;
   @ViewChild('messagesContainer') private messagesContainer?: ElementRef<HTMLDivElement>;
 
   constructor(
@@ -122,9 +126,14 @@ export class ChatPageComponent implements OnInit, OnDestroy {
   }
 
   async ngOnInit(): Promise<void> {
-    this.initializeChatSessionSync(this.route.snapshot.fragment);
+    this.initializeChatSessionSync();
     void this.loadWelcomeContent();
     await this.loadProfile();
+    try {
+      await this.chatSessionSync?.ready;
+    } catch (error) {
+      this.chatError = error instanceof Error ? error.message : 'Shared chat is unavailable.';
+    }
     if (this.destroyed) {
       return;
     }
@@ -177,17 +186,25 @@ export class ChatPageComponent implements OnInit, OnDestroy {
     this.publishChatSessionState();
   }
 
-  private initializeChatSessionSync(sessionId: string | null): void {
-    if (!sessionId) {
-      return;
+  // MARKER: EXPANDED_CHAT_SYNC_START - Share the legacy conversation only with expanded windows
+  private initializeChatSessionSync(): void {
+    try {
+      const channel = createChatSessionChannel('expanded',
+        update => this.zone.run(() => this.receiveChatSessionState(update)),
+        message => this.zone.run(() => { this.chatCoordinatorReady = false; this.chatError = message; }));
+      this.chatSessionSync = channel;
+      void channel.ready.then(() => this.zone.run(() => { this.chatCoordinatorReady = true; }))
+        .catch(error => this.zone.run(() => { this.chatError = error instanceof Error ? error.message : 'Shared chat is unavailable.'; }));
+    } catch (error) {
+      this.chatError = error instanceof Error ? error.message : 'Shared chat is unavailable in this browser.';
     }
+  }
 
-    this.chatSessionSync = createChatSessionChannel(
-      sessionId,
-      (state) => this.zone.run(() => this.applyChatSessionState(state)),
-      () => this.chatSessionSync?.publish(this.getChatSessionState())
-    ) ?? undefined;
-    this.chatSessionSync?.requestInitialState();
+  private receiveChatSessionState(update: ChatSessionUpdate): void {
+    if (this.chatInFlight) return;
+    if (update.state) this.applyChatSessionState(update.state);
+    this.chatBusy = update.busy;
+    if (update.notice) this.chatError = update.notice;
   }
 
   private getChatSessionState(): ChatSessionState {
@@ -206,7 +223,6 @@ export class ChatPageComponent implements OnInit, OnDestroy {
     this.chatInput = state.draft;
     this.conversationSummary = state.conversationSummary;
     this.lastRelevantConversation = state.lastRelevantConversation;
-    this.chatBusy = state.busy;
     this.chatRequiresSignIn = state.requiresSignIn;
     this.isWelcomeState = !state.messages.some(message => message.content.trim().length > 0);
     this.hasNewTurn = state.messages.length > 0;
@@ -215,6 +231,20 @@ export class ChatPageComponent implements OnInit, OnDestroy {
 
   private publishChatSessionState(): void {
     this.chatSessionSync?.publish(this.getChatSessionState());
+  }
+  // MARKER: EXPANDED_CHAT_SYNC_END
+
+  // MARKER: EXPANDED_CHAT_LIFECYCLE - Release and rejoin the expanded group on page transitions
+  @HostListener('window:pagehide')
+  protected closeChatSession(): void {
+    this.chatSessionSync?.close();
+    this.chatSessionSync = undefined;
+    this.chatCoordinatorReady = false;
+  }
+
+  @HostListener('window:pageshow', ['$event'])
+  protected reconnectChatSession(event: PageTransitionEvent): void {
+    if (event.persisted && !this.chatSessionSync) this.initializeChatSessionSync();
   }
 
   private async submitInitialPrompt(): Promise<void> {
@@ -319,8 +349,9 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       if (!response.ok) {
         return;
       }
-      const profile = await response.json() as { intelliChatEndpoint: string };
-      this.intelliChatEndpoint = profile.intelliChatEndpoint;
+      // MARKER: EXPANDED_CHAT_BACKEND - Resolve the configured legacy chat endpoint
+      const profile: unknown = await response.json();
+      this.intelliChatEndpoint = backendUrl(profile, 'intelliChat').href;
     } catch {
       this.chatError = 'Failed to load profile configuration.';
     }
@@ -350,7 +381,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
 
   protected async sendChatMessage(): Promise<void> {
     const content = this.chatInput.trim();
-    if (!content || this.chatBusy || this.chatRequiresSignIn) {
+    if (!content || this.chatBusy || this.chatRequiresSignIn || this.chatAcquiring) {
       return;
     }
 
@@ -364,6 +395,33 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       return;
     }
 
+    const channel = this.chatSessionSync;
+    if (!channel || !this.chatCoordinatorReady) {
+      this.chatError = 'Shared chat is unavailable. Reload the page to try again.';
+      return;
+    }
+    this.chatBusy = true;
+    this.chatAcquiring = true;
+    try {
+      const acquired = await channel.acquire();
+      if (!acquired) {
+        this.chatError = 'Another expanded chat is processing a request.';
+        this.chatBusy = false;
+        return;
+      }
+      this.chatInFlight = true;
+      if (acquired.state) this.applyChatSessionState(acquired.state);
+    } catch (error) {
+      this.chatError = error instanceof Error ? error.message : 'Could not acquire the shared chat.';
+      this.chatBusy = false;
+      return;
+    } finally {
+      this.chatAcquiring = false;
+    }
+    if (!this.chatInFlight) {
+      this.chatBusy = false;
+      return;
+    }
     this.cancelDictation();
     this.isWelcomeState = false; // Switch to conversation view when first message is sent
     this.chatMessages.push({ role: 'user', content });
@@ -434,7 +492,15 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       this.updateConversationScroll();
     } finally {
       this.chatBusy = false;
-      this.publishChatSessionState();
+      try {
+        await channel.finish(this.getChatSessionState(), null);
+      } catch (error) {
+        this.chatError = error instanceof Error ? error.message : 'Could not save the shared chat state.';
+        channel.close();
+        this.chatCoordinatorReady = false;
+      } finally {
+        this.chatInFlight = false;
+      }
     }
   }
 

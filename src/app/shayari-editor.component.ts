@@ -1,6 +1,7 @@
 import { Component, effect, ElementRef, EventEmitter, OnDestroy, Output, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { VerifiedUserService } from './verified-user.service';
+import { backendUrl, BackendEndpoint } from './backend-config';
 
 interface ShayariDraft {
   text: string;
@@ -258,7 +259,8 @@ export class ShayariEditorComponent implements OnDestroy {
     this.nextOtpAt = requestedAt + 30000;
     this.now = requestedAt;
     try {
-      const { response, result } = await this.request('/ingest/shayari/otp', token);
+      // MARKER: SHAYARI_BACKEND_ENDPOINTS_START - Use configured ingestion routes
+      const { response, result } = await this.request('shayariIngestOtp', token);
       if (!this.isCurrentSession(token)) {
         return;
       }
@@ -320,7 +322,8 @@ export class ShayariEditorComponent implements OnDestroy {
     this.otpError = '';
     this.otpMessage = '';
     try {
-      const { response, result } = await this.request('/ingest/shayari', token, this.pendingDraft, this.otp);
+      const { response, result } = await this.request('shayariIngest', token, this.pendingDraft, this.otp);
+      // MARKER: SHAYARI_BACKEND_ENDPOINTS_END
       if (!this.isCurrentSession(token)) {
         return;
       }
@@ -401,7 +404,7 @@ export class ShayariEditorComponent implements OnDestroy {
     return !this.destroyed && this.verifiedUser.getAccessToken() === token;
   }
 
-  private async request(path: string, token: string, draft?: ShayariDraft, otp?: string): Promise<{ response: Response; result: unknown }> {
+  private async request(endpoint: BackendEndpoint, token: string, draft?: ShayariDraft, otp?: string): Promise<{ response: Response; result: unknown }> {
     const controller = new AbortController();
     this.requestController = controller;
     const timer = setTimeout(() => controller.abort(), 15000);
@@ -411,16 +414,12 @@ export class ShayariEditorComponent implements OnDestroy {
         throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
       }
       const profile: unknown = await profileResponse.json();
-      if (!profile || typeof profile !== 'object' || !('intelliChatEndpoint' in profile) ||
-          typeof profile.intelliChatEndpoint !== 'string') {
-        throw new Error('Invalid API configuration.');
-      }
       const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
       if (draft && otp) {
         headers['Content-Type'] = 'application/json';
         headers['X-Ingest-OTP'] = otp;
       }
-      const response = await fetch(new URL(path, profile.intelliChatEndpoint), {
+      const response = await fetch(backendUrl(profile, endpoint), {
         method: 'POST',
         headers,
         body: draft ? JSON.stringify({ shayari: [draft] }) : undefined,

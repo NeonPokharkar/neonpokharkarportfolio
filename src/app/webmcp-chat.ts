@@ -13,6 +13,13 @@ interface BrowserToolExecutor {
   execute(name: string, input: unknown): Promise<unknown>;
 }
 
+// MARKER: WEBMCP_ENDPOINTS - Use independently configured turn, catalog and context URLs
+export interface WebMcpEndpoints {
+  chat: string;
+  tools: string;
+  context: string;
+}
+
 interface ToolCall {
   id: string;
   name: string;
@@ -38,6 +45,20 @@ interface PendingTurn {
   conversationId?: string;
   ledger: Map<string, { fingerprint: string; body: ResultBody }>;
 }
+
+// MARKER: SHARED_AGENT_STATE_START - Transfer conversation and replay-safe pending calls without bearer tokens
+export interface SharedWebMcpState {
+  owner: { kind: 'authenticated'; sessionId: string } |
+    { kind: 'anonymous'; context: string; expiresAt: number };
+  conversationId?: string;
+  pending?: {
+    body: ResultBody;
+    turnId?: string;
+    conversationId?: string;
+    ledger: [string, { fingerprint: string; body: ResultBody }][];
+  };
+}
+// MARKER: SHARED_AGENT_STATE_END
 
 export class WebMcpChatError extends Error {
   constructor(message: string, readonly retryable = false, readonly signInRequired = false, readonly invalidSession = false) {
@@ -113,15 +134,94 @@ export class WebMcpChat {
   private pending?: PendingTurn;
 
   constructor(
-    private readonly apiEndpoint: string,
+    private readonly endpoints: WebMcpEndpoints,
     private readonly tools: BrowserToolExecutor,
     private readonly getToken: () => string | null,
-    private readonly getPath: () => string
+    private readonly getPath: () => string,
+    private readonly checkpoint: () => Promise<void> = async () => {}
   ) {}
 
   get canRetry(): boolean {
     return !!this.pending;
   }
+
+  // MARKER: SHARED_AGENT_HANDOFF_START - Restore only the matching sign-in session or anonymous context
+  snapshot(sessionId: string | null): SharedWebMcpState | null {
+    if (!this.conversationOwner) return null;
+    let owner: SharedWebMcpState['owner'];
+    if (this.anonymous && this.conversationOwner === this.anonymous.context) {
+      owner = { kind: 'anonymous', context: this.anonymous.context, expiresAt: this.anonymous.expiresAt };
+    } else {
+      if (!sessionId || this.getToken() !== this.conversationOwner) {
+        throw new WebMcpChatError('Your sign-in changed. Please start a new message.');
+      }
+      owner = { kind: 'authenticated', sessionId };
+    }
+    return {
+      owner,
+      conversationId: this.conversationId,
+      pending: this.pending ? {
+        body: this.pending.body,
+        turnId: this.pending.turnId,
+        conversationId: this.pending.conversationId,
+        ledger: Array.from(this.pending.ledger.entries())
+      } : undefined
+    };
+  }
+
+  restore(value: unknown, sessionId: string | null): void {
+    if (value === null) return;
+    if (!isRecord(value) || !isRecord(value['owner'])) {
+      throw new WebMcpChatError('The shared chat state is invalid.');
+    }
+    const owner = value['owner'];
+    let credential: Credential;
+    if (owner['kind'] === 'authenticated') {
+      const token = this.getToken();
+      if (!isIdentifier(owner['sessionId']) || owner['sessionId'] !== sessionId || !token) {
+        throw new WebMcpChatError('Your sign-in changed. The shared conversation cannot be resumed.');
+      }
+      credential = { kind: 'authenticated', token };
+    } else if (owner['kind'] === 'anonymous' && typeof owner['context'] === 'string' && !!owner['context'] &&
+        typeof owner['expiresAt'] === 'number' && Number.isFinite(owner['expiresAt']) &&
+        owner['expiresAt'] > Date.now() && !this.getToken()) {
+      credential = { kind: 'anonymous', context: owner['context'], expiresAt: owner['expiresAt'] };
+    } else {
+      throw new WebMcpChatError('The shared chat context expired or your sign-in changed.');
+    }
+    const conversationId = value['conversationId'];
+    const pending = value['pending'];
+    if ((conversationId !== undefined && !isIdentifier(conversationId)) ||
+        (pending !== undefined && (!isRecord(pending) || !isRecord(pending['body']) ||
+          !Array.isArray(pending['ledger']) || pending['ledger'].length > 6 ||
+          (pending['turnId'] !== undefined && !isIdentifier(pending['turnId'])) ||
+          (pending['conversationId'] !== undefined && !isIdentifier(pending['conversationId']))))) {
+      throw new WebMcpChatError('The shared chat state is invalid.');
+    }
+    let restoredPending: PendingTurn | undefined;
+    if (isRecord(pending)) {
+      const ledger = new Map<string, { fingerprint: string; body: ResultBody }>();
+      for (const entry of pending['ledger'] as unknown[]) {
+        if (!Array.isArray(entry) || entry.length !== 2 || !isIdentifier(entry[0]) ||
+            !isRecord(entry[1]) || typeof entry[1]['fingerprint'] !== 'string' ||
+            !isRecord(entry[1]['body']) || ledger.has(entry[0])) {
+          throw new WebMcpChatError('The shared chat execution ledger is invalid.');
+        }
+        ledger.set(entry[0], { fingerprint: entry[1]['fingerprint'], body: entry[1]['body'] });
+      }
+      restoredPending = {
+        credential, body: pending['body'] as ResultBody,
+        turnId: pending['turnId'] as string | undefined,
+        conversationId: pending['conversationId'] as string | undefined,
+        ledger
+      };
+    }
+    this.anonymous = credential.kind === 'anonymous' ? credential : undefined;
+    this.conversationOwner = credential.kind === 'anonymous' ? credential.context : credential.token;
+    this.conversationId = conversationId as string | undefined;
+    this.pending = restoredPending;
+  }
+  // MARKER: SHARED_AGENT_HANDOFF_END
 
   async start(message: string): Promise<string> {
     if (this.pending) {
@@ -151,6 +251,7 @@ export class WebMcpChat {
       body['conversation_id'] = this.conversationId;
     }
     this.pending = { credential, body, ledger: new Map() };
+    await this.checkpoint();
     return this.resume();
   }
 
@@ -160,6 +261,7 @@ export class WebMcpChat {
       throw new WebMcpChatError('There is no chat request to retry.');
     }
     try {
+      await this.loadCatalog();
       for (let steps = 0; steps < 80; steps++) {
         this.checkCredential(turn.credential);
         const response = parseTurn(await this.post(turn.body, turn.credential));
@@ -186,6 +288,7 @@ export class WebMcpChat {
           turn.body = await this.toolResult(turn, response.call);
         } else {
           turn.body = { type: 'status', turn_id: turn.turnId };
+          await this.checkpoint();
           await new Promise(resolve => setTimeout(resolve, 2000));
         }
       }
@@ -253,6 +356,14 @@ export class WebMcpChat {
     if (turn.ledger.size >= 6) {
       throw new WebMcpChatError('The chat request exceeded the tool limit.');
     }
+    // MARKER: TOOL_CALL_RESERVATION - Record an interrupted action before it can have side effects
+    const reserved: ResultBody = {
+      type: 'tool_result', turn_id: turn.turnId, call_id: call.id, status: 'error',
+      error_code: 'action_failed', catalog_version: '1', browser_tools_available: this.availableTools()
+    };
+    turn.ledger.set(call.id, { fingerprint, body: reserved });
+    turn.body = reserved;
+    await this.checkpoint();
     let result: unknown;
     let status: 'success' | 'error' = 'error';
     const tool = this.catalog?.get(call.name);
@@ -287,6 +398,8 @@ export class WebMcpChat {
       body['error_code'] = 'action_failed';
     }
     turn.ledger.set(call.id, { fingerprint, body });
+    turn.body = body;
+    await this.checkpoint();
     return body;
   }
 
@@ -307,7 +420,7 @@ export class WebMcpChat {
     if (this.anonymous && Date.now() < this.anonymous.expiresAt) {
       return this.anonymous;
     }
-    const data = await this.request('/webmcp-chat/context', { method: 'POST' });
+    const data = await this.request(this.endpoints.context, { method: 'POST' });
     if (!isRecord(data) || typeof data['context'] !== 'string' || !data['context'] ||
         typeof data['expires_in'] !== 'number' ||
         !Number.isFinite(data['expires_in']) || data['expires_in'] <= 0) {
@@ -327,7 +440,7 @@ export class WebMcpChat {
     if (this.catalog) {
       return;
     }
-    const data = await this.request('/webmcp-chat/tools', { method: 'GET' });
+    const data = await this.request(this.endpoints.tools, { method: 'GET' });
     if (!isRecord(data) || data['catalog_version'] !== '1' || !Array.isArray(data['tools'])) {
       throw new WebMcpChatError('The browser tool catalog is incompatible.');
     }
@@ -358,7 +471,7 @@ export class WebMcpChat {
     if (new TextEncoder().encode(serialized).length > 65536) {
       throw new WebMcpChatError('The chat request is too large.');
     }
-    return this.request('/webmcp-chat', { method: 'POST', headers, body: serialized });
+    return this.request(this.endpoints.chat, { method: 'POST', headers, body: serialized });
   }
 
   private async request(path: string, init: RequestInit): Promise<unknown> {
@@ -367,10 +480,20 @@ export class WebMcpChat {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 105000);
     try {
-      response = await fetch(new URL(path, this.apiEndpoint), { ...init, signal: controller.signal });
-      data = await response.json();
-    } catch {
-      throw new WebMcpChatError('Could not read the chat server response. Retry when your connection is available.', true);
+      try {
+        response = await fetch(path, { ...init, signal: controller.signal });
+      } catch {
+        // MARKER: CHAT_CONNECTION_DIAGNOSTICS - Browsers hide CORS and network failure details from fetch
+        throw new WebMcpChatError('Could not connect to the chat server. Retry after checking your connection and browser console for CORS or security errors.', true);
+      }
+      try {
+        data = await response.json();
+      } catch {
+        if (controller.signal.aborted) {
+          throw new WebMcpChatError('The chat server response timed out. Retry when your connection is available.', true);
+        }
+        throw new WebMcpChatError(`The chat server returned an unreadable response (HTTP ${response.status}).`, response.status >= 500 || response.status === 429);
+      }
     } finally {
       clearTimeout(timer);
     }

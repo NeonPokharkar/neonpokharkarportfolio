@@ -75,5 +75,22 @@
       }
     ]
   },
-  "intelliChatEndpoint": "https://prflio.neonpokharkar.com/intelli-chat"
+  "backendBaseUri": "https://prflio.neonpokharkar.com",
+  "backendEndpoints" : {
+    "intelliChat": "/intelli-chat",
+    "mcpChat": "/webmcp-chat",
+    "mcpChatTools": "/webmcp-chat/tools",
+    "mcpChatContext": "/webmcp-chat/context",
+    "googleVerify": "/auth/google/verify",
+    "authHeartbeat": "/auth/heartbeat",
+    "authLogout": "/auth/logout",
+    "resumeGenerate": "/resume/generate",
+    "shayari": "/shayari",
+    "shayariIngestOtp": "/ingest/shayari/otp",
+    "shayariIngest": "/ingest/shayari",
+    "essays": "/essays",
+    "essaysList": "/essays/list",
+    "essayIngestOtp": "/ingest/essay/otp",
+    "essayIngest": "/ingest/essay"
+  }
 }

@@ -23,6 +23,13 @@ text, and images are shown as their alt text.
 
 ## Browser tools
 
+Backend requests use `backendBaseUri` and the named paths in `backendEndpoints`
+in `src/assets/profile/profile.json`. The base must be an HTTP(S) origin and
+each endpoint must be a root-relative path without a query or fragment. The
+expanded chat uses `intelliChat`; embedded chat uses `mcpChat`, `mcpChatTools`
+and `mcpChatContext`. Changing the backend origin also requires updating the
+site's CSP `connect-src` allowlist and the backend's CORS settings.
+
 The site registers browser tools with WebMCP when `document.modelContext` is
 available. They cover public portfolio search and details, page and section
 navigation, project links, theme, chat, sign-in, and resume actions. Project,
@@ -51,8 +58,7 @@ browser does not support WebMCP.
 Project details load independently of media. Gallery images load lazily, and
 animated previews are prepared when their gallery approaches the viewport.
 
-Shayari entries are fetched from `GET /shayari` on the origin of
-`intelliChatEndpoint` in `src/assets/profile/profile.json`, requesting dates
+Shayari entries are fetched from the configured `shayari` endpoint, requesting dates
 from `0001-01-01` through `9999-12-31`. The request uses the bearer token returned
 by Google verification. The API must allow requests from this site via CORS,
 including the `Authorization` header. The page chooses card colors, widths and
@@ -63,8 +69,7 @@ uses `noindex, nofollow` and is excluded from the sitemap. These directives are
 not access controls, and a crawler blocked by robots.txt cannot read noindex.
 Before any entries are fetched, the visitor signs in with Google and the page
 runs reCAPTCHA Enterprise. It sends
-`POST /auth/google/verify` to the origin of `intelliChatEndpoint` in
-`src/assets/profile/profile.json`, with JSON
+the configured `googleVerify` endpoint with JSON
 `{ "id_token": "...", "recaptcha_token": "...", "recaptcha_action": "login" }`.
 The backend must validate both tokens, allow requests from this site via CORS,
 and return `verified: true`, the user profile, `access_token`, `token_type:

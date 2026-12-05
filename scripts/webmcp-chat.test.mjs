@@ -58,9 +58,80 @@ function harness(responses, options = {}) {
       return options.execute ? options.execute(name, args) : { project: 'LocSav' };
     }
   };
-  const client = new exports.WebMcpChat('https://api.example.test/intelli-chat', tools, () => token, () => path);
+  const endpoints = options.endpoints ?? {
+    chat: 'https://api.example.test/webmcp-chat',
+    tools: 'https://api.example.test/webmcp-chat/tools',
+    context: 'https://api.example.test/webmcp-chat/context'
+  };
+  const client = new exports.WebMcpChat(endpoints, tools, () => token, () => path, options.checkpoint);
   return { client, requests, executions, setToken: value => { token = value; }, setPath: value => { path = value; } };
 }
+
+// MARKER: CONFIGURED_MCP_ROUTES_TEST - Ensure each configured MCP URL is used
+test('uses the configured catalog, context and turn endpoints', async () => {
+  const h = harness([response(catalog), response({ context: 'secret', expires_in: 3600 }), response(completed)], {
+    endpoints: {
+      chat: 'https://api.example.test/custom-turn',
+      tools: 'https://api.example.test/custom-tools',
+      context: 'https://api.example.test/custom-context'
+    }
+  });
+  assert.equal(await h.client.start('Hello'), 'Done');
+  assert.deepEqual(h.requests.map(r => r.path), ['/custom-tools', '/custom-context', '/custom-turn']);
+});
+
+// MARKER: CHAT_CONNECTION_DIAGNOSTICS_TEST - Distinguish browser network failures from unreadable HTTP responses
+test('reports browser network failures and non-JSON server responses separately', async () => {
+  const blocked = harness([new Error('Failed to fetch')]);
+  await assert.rejects(blocked.client.start('Hello'), /browser console for CORS or security errors/);
+  const invalid = harness([new Response('Service unavailable', { status: 503 })]);
+  await assert.rejects(invalid.client.start('Hello'), /unreadable response \(HTTP 503\)/);
+});
+
+// MARKER: SHARED_AGENT_HANDOFF_TESTS - Preserve context and prevent replay after an interrupted action
+test('another tab resumes the same anonymous conversation without replaying a completed action', async () => {
+  const first = harness([response(catalog), response({ context: 'secret', expires_in: 3600 }), response(call()), new Error('network')]);
+  await assert.rejects(first.client.start('Show LocSav'), /Retry/);
+  const saved = structuredClone(first.client.snapshot(null));
+  const second = harness([response(catalog), response(completed), response(completed)]);
+  second.client.restore(saved, null);
+  assert.equal(await second.client.resume(), 'Done');
+  assert.equal(second.executions.length, 0);
+  assert.deepEqual(second.requests[1].body, first.requests[3].body);
+  assert.equal(await second.client.start('Follow up'), 'Done');
+  assert.equal(second.requests[2].body.conversation_id, 'conversation-1');
+  assert.equal(second.requests[2].headers['X-Chat-Context'], 'secret');
+});
+
+test('a reserved action is not repeated if its owner cannot save the result', async () => {
+  let saved;
+  let checkpoints = 0;
+  let first;
+  first = harness([response(catalog), response({ context: 'secret', expires_in: 3600 }), response(call())], {
+    checkpoint: async () => {
+      checkpoints++;
+      if (checkpoints === 2) saved = structuredClone(first.client.snapshot(null));
+      if (checkpoints === 3) throw new Error('checkpoint unavailable');
+    }
+  });
+  await assert.rejects(first.client.start('Show LocSav'));
+  assert.equal(first.executions.length, 1);
+  const second = harness([response(catalog), response(completed)]);
+  second.client.restore(saved, null);
+  assert.equal(await second.client.resume(), 'Done');
+  assert.equal(second.executions.length, 0);
+  assert.equal(second.requests[1].body.status, 'error');
+  assert.equal(second.requests[1].body.error_code, 'action_failed');
+});
+
+test('authenticated handoff excludes the bearer token and rejects another sign-in session', async () => {
+  const first = harness([response(catalog), response(completed)], { token: 'private-token' });
+  await first.client.start('Hello');
+  const saved = structuredClone(first.client.snapshot('session-one'));
+  assert.equal(JSON.stringify(saved).includes('private-token'), false);
+  const other = harness([], { token: 'other-token' });
+  assert.throws(() => other.client.restore(saved, 'session-two'), /sign-in changed/);
+});
 
 test('anonymous agent advertises current tools and submits a validated result', async () => {
   const h = harness([response(catalog), response({ context: 'secret', expires_in: 3600 }), response(call()), response(completed)]);

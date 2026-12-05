@@ -467,13 +467,13 @@
         (ngModelChange)="onChatInputChange($event)"
         placeholder="Ask a question..."
         rows="1"
-        [disabled]="chatBusy || chatRequiresSignIn || canRetryAgent"
+        [disabled]="!chatCoordinatorReady || chatBusy || chatRequiresSignIn || canRetryAgent"
         aria-label="Message for AI assistant"
         (input)="resizeChatInput($event)"
         (keydown)="onChatInputKeydown($event)"></textarea>
-      <button type="submit" [disabled]="chatBusy || chatRequiresSignIn || canRetryAgent || !chatInput.trim()" aria-label="Send message">↗</button>
+      <button type="submit" [disabled]="!chatCoordinatorReady || chatBusy || chatRequiresSignIn || canRetryAgent || !chatInput.trim()" aria-label="Send message">↗</button>
     </form>
-    <p class="chat-footnote">Expanded chat uses a separate conversation context.</p>
+    <p class="chat-footnote">Embedded chats share a conversation. Expanded chat is separate.</p>
   </aside>
   <!-- MARKER: CHAT_PANEL_END -->
 }

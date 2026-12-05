@@ -56,6 +56,26 @@ Every important section in your code has a **marker comment**:
 
 ## 📍 All Markers by File
 
+### Backend configuration
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `BACKEND_ENDPOINT_CONFIG_START/END` | Validate and resolve configured backend URLs | `src/app/backend-config.ts` | API URL validation |
+| `PROFILE_BACKEND_CONFIG` | Store the profile and resolved embedded chat endpoints | `src/app/app.component.ts` | Embedded chat configuration |
+| `WEBMCP_ENDPOINTS` | Separate chat, catalog and context URLs | `src/app/webmcp-chat.ts` | Embedded chat routes |
+| `EXPANDED_CHAT_BACKEND` | Resolve the expanded chat endpoint | `src/app/chat-page.component.ts` | Expanded chat configuration |
+| `ROUTE_BACKEND_CONFIG_START/END` | Resolve verification, content and assessment endpoints | `src/app/app.routes.ts` | Route API calls |
+| `ESSAY_BACKEND_ENDPOINTS_START/END` | Select essay ingestion endpoints | `src/app/essay-editor.component.ts` | Essay ingestion |
+| `SHAYARI_BACKEND_ENDPOINTS_START/END` | Select shayari ingestion endpoints | `src/app/shayari-editor.component.ts` | Shayari ingestion |
+| `AUTH_BACKEND_ENDPOINTS_START/END` | Resolve heartbeat and logout endpoints | `src/app/verified-user.service.ts` | Session API calls |
+| `BACKEND_CONFIG_TESTS` | Validate profile URL resolution | `scripts/backend-config.test.mjs` | Configuration tests |
+| `CONFIGURED_MCP_ROUTES_TEST` | Verify each configured MCP route | `scripts/webmcp-chat.test.mjs` | Chat configuration tests |
+| `ESSAY_CONFIG_TEST_FIXTURE` | Supply configured essay routes in tests | `scripts/essay-ingest.test.mjs` | Essay tests |
+| `SHAYARI_CONFIG_TEST_FIXTURE` | Supply configured shayari routes in tests | `scripts/shayari-ingest.test.mjs` | Shayari tests |
+| `AUTH_CONFIG_TEST_FIXTURE` | Supply configured authentication routes in tests | `scripts/shayari-auth.test.mjs` | Authentication tests |
+| `CHAT_CONNECTION_DIAGNOSTICS` | Explain browser-hidden network and CORS errors | `src/app/webmcp-chat.ts` | Chat connection errors |
+| `CHAT_CONNECTION_DIAGNOSTICS_TEST` | Verify connection and unreadable-response errors | `scripts/webmcp-chat.test.mjs` | Chat error tests |
+
 ### Static generation (`scripts/generate-static.mjs`)
 
 | Marker | Purpose | Edit For |
@@ -76,6 +96,7 @@ Every important section in your code has a **marker comment**:
 | `EMBEDDED_AGENT_RETRY` | Retry and cancel controls | `src/app/app.component.html` | Recovery UI |
 | `EXPANDED_CHAT_AGENT_NOTICE` | Explains separate chat context and recovery | `src/app/chat-page.component.html` | Expanded chat guidance |
 | `WEBMCP_CHAT_TESTS` | Tests protocol, credentials and replay safety | `scripts/webmcp-chat.test.mjs` | Agent regression tests |
+| `NIGHT_CHAT_COMPOSER` | Keeps embedded chat input readable in night mode | `src/night-theme.css` | Night-mode composer colors |
 
 ### TypeScript Component (`src/app/app.component.ts`)
 

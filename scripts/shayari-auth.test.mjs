@@ -9,6 +9,12 @@ const source = readFileSync(fileURLToPath(new URL('../src/app/verified-user.serv
 const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, experimentalDecorators: true }
 }).outputText;
+// MARKER: AUTH_CONFIG_TEST_FIXTURE - Exercise profile-based authentication endpoint resolution
+const backendConfig = {};
+vm.runInNewContext(ts.transpileModule(
+  readFileSync(fileURLToPath(new URL('../src/app/backend-config.ts', import.meta.url)), 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS } }
+).outputText, { exports: backendConfig, URL });
 
 function createBrowser({ heartbeatMessageDelay = 0 } = {}) {
   let now = 1700000000000;
@@ -66,7 +72,9 @@ function createBrowser({ heartbeatMessageDelay = 0 } = {}) {
   };
   const fetch = async (url, options) => {
     if (typeof url === 'string') {
-      return { ok: true, json: async () => ({ intelliChatEndpoint: 'https://example.test/intelli-chat' }) };
+      return { ok: true, json: async () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
+        authHeartbeat: '/auth/heartbeat', authLogout: '/auth/logout'
+      } }) };
     }
     const request = { url: String(url), ...options };
     requests.push(request);
@@ -104,6 +112,7 @@ function createBrowser({ heartbeatMessageDelay = 0 } = {}) {
       Date: ClockDate, URL, AbortController, setTimeout: setTimer, clearTimeout: clearTimer, fetch,
       console: { error() {} },
       require(name) {
+        if (name === './backend-config') return backendConfig;
         assert.equal(name, '@angular/core');
         return { Injectable: () => (target) => target, signal };
       }

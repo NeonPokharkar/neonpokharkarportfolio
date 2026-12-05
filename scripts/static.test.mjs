@@ -246,14 +246,19 @@ test('production document restricts script sources and enforces Trusted Types', 
   assert.ok(scriptTags.length > 0 && scriptTags.every((attributes) => /\bsrc=/.test(attributes)));
 });
 
+// MARKER: SHARED_CHAT_PRIVACY_TEST - Ensure chat state stays in the in-memory coordinator
 test('chat window handoff does not persist transcript or draft state in web storage', async () => {
-  const [app, chatPage, sync] = await Promise.all([
+  const [app, chatPage, sync, worker] = await Promise.all([
     read('src/app/app.component.ts'),
     read('src/app/chat-page.component.ts'),
-    read('src/app/chat-session.ts')
+    read('src/app/chat-session.ts'),
+    read('src/assets/chat-coordinator.js')
   ]);
   assert.doesNotMatch(app, /sessionStorage\.(?:setItem|getItem)\(['"]aditya_chat_/);
   assert.doesNotMatch(chatPage, /sessionStorage\.(?:setItem|getItem)\(['"]aditya_chat_/);
-  assert.match(sync, /new BroadcastChannel/);
+  assert.match(sync, /createChatCoordinatorWorker/);
+  assert.match(worker, /embedded:.*ports/);
+  assert.match(worker, /expanded:.*ports/);
   assert.doesNotMatch(sync, /accessToken|Authorization/);
+  assert.doesNotMatch(worker, /localStorage|sessionStorage|accessToken|Authorization/);
 });

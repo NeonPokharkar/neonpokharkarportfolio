@@ -150,17 +150,18 @@ html[data-theme='night'] .chat-form {
   border-color: #514c46;
 }
 
-html[data-theme='night'] .chat-form input {
+/* MARKER: NIGHT_CHAT_COMPOSER - Keep the embedded chat input readable in night mode */
+html[data-theme='night'] .chat-form :is(input, textarea) {
   background: #24221f;
   border-color: #625c54;
   color: #f2efe9 !important;
 }
 
-html[data-theme='night'] .chat-form input::placeholder {
+html[data-theme='night'] .chat-form :is(input, textarea)::placeholder {
   color: #8b8680;
 }
 
-html[data-theme='night'] .chat-form input:focus {
+html[data-theme='night'] .chat-form :is(input, textarea):focus {
   border-color: #ff8d32;
 }
 

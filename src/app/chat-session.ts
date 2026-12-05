@@ -1,3 +1,6 @@
+import { createChatCoordinatorWorker } from './trusted-script-url';
+import type { SharedWebMcpState } from './webmcp-chat';
+
 export interface ChatSessionMessage {
   role: 'user' | 'assistant';
   content: string;
@@ -12,17 +15,24 @@ export interface ChatSessionState {
   requiresSignIn: boolean;
 }
 
+export interface ChatSessionUpdate {
+  state: ChatSessionState | null;
+  busy: boolean;
+  retryable: boolean;
+  notice: string;
+}
+
 export interface ChatSessionChannel {
-  requestInitialState(): void;
+  ready: Promise<void>;
+  acquire(): Promise<{ state: ChatSessionState | null; agent: SharedWebMcpState | null } | null>;
   publish(state: ChatSessionState): void;
+  checkpoint(state: ChatSessionState, agent: SharedWebMcpState | null): Promise<void>;
+  finish(state: ChatSessionState, agent: SharedWebMcpState | null): Promise<void>;
   close(): void;
 }
 
 export function clearLegacyChatSnapshots(): void {
-  if (typeof sessionStorage === 'undefined') {
-    return;
-  }
-
+  if (typeof sessionStorage === 'undefined') return;
   try {
     sessionStorage.removeItem('aditya_chat_messages');
     sessionStorage.removeItem('aditya_chat_summary');
@@ -32,91 +42,105 @@ export function clearLegacyChatSnapshots(): void {
   }
 }
 
-interface ChatSessionEnvelope {
-  type: 'state';
-  senderId: string;
-  clock: number;
-  state: ChatSessionState;
-}
-
 function isChatSessionState(value: unknown): value is ChatSessionState {
-  if (!value || typeof value !== 'object') {
-    return false;
-  }
-
+  if (!value || typeof value !== 'object') return false;
   const state = value as Partial<ChatSessionState>;
-  return Array.isArray(state.messages) &&
-    state.messages.every((message) =>
-      !!message &&
-      (message.role === 'user' || message.role === 'assistant') &&
-      typeof message.content === 'string'
-    ) &&
-    typeof state.draft === 'string' &&
-    typeof state.conversationSummary === 'string' &&
-    typeof state.lastRelevantConversation === 'string' &&
-    typeof state.busy === 'boolean' &&
+  return Array.isArray(state.messages) && state.messages.every(message =>
+    !!message && (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string'
+  ) && typeof state.draft === 'string' && typeof state.conversationSummary === 'string' &&
+    typeof state.lastRelevantConversation === 'string' && typeof state.busy === 'boolean' &&
     typeof state.requiresSignIn === 'boolean';
 }
 
+// MARKER: SHARED_CHAT_CHANNEL_START - Coordinate each chat group through one in-memory worker
 export function createChatSessionChannel(
-  sessionId: string,
-  onState: (state: ChatSessionState) => void,
-  onReady: () => void
-): ChatSessionChannel | null {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(sessionId) ||
-      typeof BroadcastChannel === 'undefined' ||
-      typeof crypto.randomUUID !== 'function') {
-    return null;
-  }
-
-  const channel = new BroadcastChannel(`aditya-chat-session:${sessionId}`);
-  const senderId = crypto.randomUUID();
-  let clock = 0;
-  let latestClock = 0;
-  let latestSenderId = '';
-
-  channel.onmessage = (event: MessageEvent<unknown>) => {
-    const message = event.data as {
-      type?: unknown;
-      senderId?: unknown;
-      clock?: unknown;
-      state?: unknown;
-    } | null;
-    if (message?.type === 'ready') {
-      onReady();
-      return;
+  group: 'embedded' | 'expanded',
+  onState: (update: ChatSessionUpdate) => void,
+  onError: (message: string) => void
+): ChatSessionChannel {
+  const worker = createChatCoordinatorWorker();
+  const port = worker.port;
+  let closed = false;
+  let nextId = 0;
+  const pending = new Map<number, { resolve: (value: Record<string, unknown>) => void; reject: (error: Error) => void; timer: ReturnType<typeof setTimeout> }>();
+  let readyResolve: () => void = () => {};
+  let readyReject: (error: Error) => void = () => {};
+  const ready = new Promise<void>((resolve, reject) => {
+    readyResolve = resolve;
+    readyReject = reject;
+  });
+  const readyTimer = setTimeout(() => readyReject(new Error('The shared chat coordinator did not respond.')), 5000);
+  const fail = (message: string): void => {
+    const error = new Error(message);
+    clearTimeout(readyTimer);
+    readyReject(error);
+    for (const request of pending.values()) {
+      clearTimeout(request.timer);
+      request.reject(error);
     }
-
-    if (!message || message.type !== 'state' ||
-        typeof message.senderId !== 'string' ||
-        typeof message.clock !== 'number' ||
-        !Number.isSafeInteger(message.clock) ||
-        !isChatSessionState(message.state)) {
-      return;
-    }
-
-    const incomingClock = message.clock;
-    const incomingSenderId = message.senderId;
-    if (incomingClock < latestClock ||
-          (incomingClock === latestClock && incomingSenderId <= latestSenderId)) {
-      return;
-    }
-
-    latestClock = incomingClock;
-    latestSenderId = incomingSenderId;
-    clock = Math.max(clock, incomingClock);
-    onState(message.state);
+    pending.clear();
+    if (!closed) onError(message);
   };
+  worker.onerror = () => fail('The shared chat coordinator is unavailable. Reload the page to try again.');
+  port.onmessageerror = () => fail('The shared chat coordinator returned an unreadable message.');
+  port.onmessage = (event: MessageEvent<unknown>) => {
+    const data = event.data;
+    if (!data || typeof data !== 'object') return;
+    const message = data as Record<string, unknown>;
+    if (message['type'] === 'state' &&
+        (message['state'] === null || isChatSessionState(message['state'])) &&
+        typeof message['busy'] === 'boolean' && typeof message['retryable'] === 'boolean' &&
+        typeof message['notice'] === 'string') {
+      clearTimeout(readyTimer);
+      onState({ state: message['state'], busy: message['busy'], retryable: message['retryable'], notice: message['notice'] });
+      readyResolve();
+    } else if (message['type'] === 'reply' && typeof message['id'] === 'number') {
+      const request = pending.get(message['id']);
+      if (!request) return;
+      pending.delete(message['id']);
+      clearTimeout(request.timer);
+      if (typeof message['error'] === 'string') request.reject(new Error(message['error']));
+      else request.resolve(message);
+    }
+  };
+  port.start();
+  port.postMessage({ type: 'join', group });
 
+  const request = async (type: string, extra: Record<string, unknown> = {}): Promise<Record<string, unknown>> => {
+    await ready;
+    if (closed) throw new Error('The shared chat connection is closed.');
+    const id = ++nextId;
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        pending.delete(id);
+        reject(new Error('The shared chat coordinator did not respond.'));
+      }, 5000);
+      pending.set(id, { resolve, reject, timer });
+      port.postMessage({ type, id, ...extra });
+    });
+  };
   return {
-    requestInitialState: () => channel.postMessage({ type: 'ready', senderId }),
-    publish: (state) => {
-      clock = Math.max(clock, latestClock) + 1;
-      latestClock = clock;
-      latestSenderId = senderId;
-      const envelope: ChatSessionEnvelope = { type: 'state', senderId, clock, state };
-      channel.postMessage(envelope);
+    ready,
+    acquire: async () => {
+      const reply = await request('acquire');
+      if (reply['acquired'] !== true) return null;
+      if (reply['state'] !== null && !isChatSessionState(reply['state'])) {
+        throw new Error('The shared chat state is invalid.');
+      }
+      return { state: reply['state'] as ChatSessionState | null, agent: reply['agent'] as SharedWebMcpState | null };
     },
-    close: () => channel.close()
+    publish: state => {
+      if (!closed) port.postMessage({ type: 'publish', state });
+    },
+    checkpoint: async (state, agent) => { await request('checkpoint', { state, agent }); },
+    finish: async (state, agent) => { await request('finish', { state, agent }); },
+    close: () => {
+      if (closed) return;
+      port.postMessage({ type: 'close' });
+      closed = true;
+      fail('The shared chat connection is closed.');
+      port.close();
+    }
   };
 }
+// MARKER: SHARED_CHAT_CHANNEL_END

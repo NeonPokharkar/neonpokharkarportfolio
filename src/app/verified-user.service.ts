@@ -1,4 +1,5 @@
 import { Injectable, signal } from '@angular/core';
+import { backendUrl } from './backend-config';
 
 export interface VerifiedUser {
   name: string;
@@ -154,6 +155,11 @@ export class VerifiedUserService {
     return this.session?.accessToken ?? null;
   }
 
+  // MARKER: SHARED_CHAT_AUTH_ID - Identify the current sign-in without sharing its bearer token
+  getChatSessionId(): string | null {
+    return this.getAccessToken() ? this.session?.id ?? null : null;
+  }
+
   clear(): void {
     const sessionId = this.session?.id;
     this.clearLocalSession();
@@ -178,11 +184,8 @@ export class VerifiedUserService {
         throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
       }
       const profile: unknown = await profileResponse.json();
-      if (!profile || typeof profile !== 'object' || !('intelliChatEndpoint' in profile) ||
-          typeof profile.intelliChatEndpoint !== 'string' || !profile.intelliChatEndpoint.trim()) {
-        throw new Error('Invalid API configuration.');
-      }
-      const endpoint = new URL('/auth/logout', profile.intelliChatEndpoint);
+      // MARKER: AUTH_BACKEND_ENDPOINTS_START - Resolve authentication routes from the profile
+      const endpoint = backendUrl(profile, 'authLogout');
       const response = await fetch(endpoint, {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -429,11 +432,8 @@ export class VerifiedUserService {
             throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
           }
           const profile: unknown = await profileResponse.json();
-          if (!profile || typeof profile !== 'object' || !('intelliChatEndpoint' in profile) ||
-              typeof profile.intelliChatEndpoint !== 'string') {
-            throw new Error('Invalid API configuration.');
-          }
-          const endpoint = new URL('/auth/heartbeat', profile.intelliChatEndpoint);
+          const endpoint = backendUrl(profile, 'authHeartbeat');
+          // MARKER: AUTH_BACKEND_ENDPOINTS_END
           const response = await fetch(endpoint, {
             method: 'POST',
             headers: { Authorization: `Bearer ${session.accessToken}` },

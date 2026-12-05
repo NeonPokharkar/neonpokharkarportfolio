@@ -26,7 +26,7 @@
                   (ngModelChange)="onChatInputChange($event)"
                   placeholder="Ask a question..."
                   rows="1"
-                  [disabled]="chatBusy || chatRequiresSignIn"
+                  [disabled]="!chatCoordinatorReady || chatBusy || chatRequiresSignIn"
                   aria-label="Message for AI assistant"
                   class="chat-input-welcome"
                   (input)="resizeChatInput($event)"
@@ -129,7 +129,7 @@
                   (ngModelChange)="onChatInputChange($event)"
                   placeholder="Ask a question..."
                   rows="1"
-                  [disabled]="chatBusy || chatRequiresSignIn"
+                  [disabled]="!chatCoordinatorReady || chatBusy || chatRequiresSignIn"
                   aria-label="Message for AI assistant"
                   class="chat-input-expanded"
                   (input)="resizeChatInput($event)"
@@ -178,6 +178,6 @@
 
   <footer class="chat-page-footer">
     <!-- MARKER: EXPANDED_CHAT_AGENT_NOTICE - Explain separate backend context and paused requests -->
-    <p class="chat-footnote">This window uses a separate conversation context. Retry paused embedded requests in the portfolio window.</p>
+    <p class="chat-footnote">Expanded chats share a conversation. Embedded chat is separate.</p>
   </footer>
 </div>

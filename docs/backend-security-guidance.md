@@ -49,6 +49,7 @@ For the API host:
 
 - Require and validate the bearer token on every protected endpoint. Do not silently fall back to an authenticated cookie.
 - Allow only the production site origin (`https://neonpokharkar.com`, and an explicitly needed `www` origin) in CORS. Return `Vary: Origin`; allow only the required methods and headers (`Authorization`, `Content-Type`, `X-Chat-Context`, and `X-Ingest-OTP` where needed). Do not combine wildcard origins with credentials.
+- For local development, use a development API with explicit CORS and state-changing `Origin` allowlists for the exact development origin, such as `http://localhost:4200`. Do not add localhost to the production API allowlist; other sites can initiate requests from a visitor's browser to local services. Check both the catalog `GET` and the chat `POST` preflight in DevTools.
 - Do not enable `Access-Control-Allow-Credentials` unless cookie authentication is intentionally introduced.
 - Validate `Origin` on state-changing requests as defense in depth. CORS is not a substitute for authorization or CSRF protection.
 - If cookie authentication is added later, use `Secure`, `HttpOnly`, and an appropriate `SameSite` value, retain strict Origin validation, and require a CSRF token for state-changing requests. Revisit OAuth callback and cross-site navigation behavior before selecting `SameSite=Strict`.

@@ -10,6 +10,7 @@ import { loadGoogleIdentity, renderGoogleSignInButton } from './google-identity'
 import type { EssayEditorComponent, EssayEditorRecord, EssayEditorSavedEvent } from './essay-editor.component';
 import { ShayariEditorComponent } from './shayari-editor.component';
 import { BrowserTools, stringArgument } from './browser-tools';
+import { backendUrl } from './backend-config';
 
 interface PageContent {
   eyebrow: string;
@@ -47,7 +48,6 @@ interface ProfileManifest {
   email: string;
   phone: string;
   linkedin: string;
-  intelliChatEndpoint: string;
 }
 
 interface EducationEntry {
@@ -1275,8 +1275,9 @@ export class VerificationDialogComponent implements OnInit, AfterViewInit, OnDes
         if (!profileResponse.ok) {
           throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
         }
-        const profile: Pick<ProfileManifest, 'intelliChatEndpoint'> = await profileResponse.json();
-        const endpoint = new URL('/auth/google/verify', profile.intelliChatEndpoint);
+        // MARKER: ROUTE_BACKEND_CONFIG_START - Resolve route APIs from the profile configuration
+        const profile: unknown = await profileResponse.json();
+        const endpoint = backendUrl(profile, 'googleVerify');
         const response = await fetch(endpoint, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -1633,8 +1634,8 @@ export class ShayariComponent implements AfterViewInit, OnDestroy {
       if (!profileResponse.ok) {
         throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
       }
-      const profile: Pick<ProfileManifest, 'intelliChatEndpoint'> = await profileResponse.json();
-      const endpoint = new URL('/shayari', profile.intelliChatEndpoint);
+      const profile: unknown = await profileResponse.json();
+      const endpoint = backendUrl(profile, 'shayari');
       endpoint.searchParams.set('start_date', '0001-01-01');
       endpoint.searchParams.set('end_date', '9999-12-31');
       const response = await fetch(endpoint, {
@@ -1919,11 +1920,7 @@ export class EssayListComponent implements OnDestroy {
         throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
       }
       const profile: unknown = await profileResponse.json();
-      if (!profile || typeof profile !== 'object' || !('intelliChatEndpoint' in profile) ||
-          typeof profile.intelliChatEndpoint !== 'string') {
-        throw new Error('Invalid API configuration.');
-      }
-      const response = await fetch(new URL('/essays/list', profile.intelliChatEndpoint), {
+      const response = await fetch(backendUrl(profile, 'essaysList'), {
         cache: 'no-store',
         headers: { Authorization: `Bearer ${token}` },
         signal: controller.signal
@@ -2254,8 +2251,8 @@ export class EssayPageComponent implements OnDestroy {
       if (!profileResponse.ok) {
         throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
       }
-      const profile: Pick<ProfileManifest, 'intelliChatEndpoint'> = await profileResponse.json();
-      const endpoint = new URL('/essays', profile.intelliChatEndpoint);
+      const profile: unknown = await profileResponse.json();
+      const endpoint = backendUrl(profile, 'essays');
       endpoint.searchParams.set('slug', this.slug);
       const response = await fetch(endpoint, {
         headers: { Authorization: `Bearer ${accessToken}` },
@@ -2901,14 +2898,12 @@ export class DummyPageComponent {
     this.qualitativeAssessmentErrors[firm.firm] = '';
 
     try {
-      if (!this.profile?.intelliChatEndpoint) {
+      if (!this.profile) {
         await this.loadProfile('assets/profile/profile.json');
       }
 
-      const endpoint = this.profile?.intelliChatEndpoint;
-      if (!endpoint) {
-        throw new Error('The AI chat endpoint could not be loaded.');
-      }
+      const endpoint = backendUrl(this.profile, 'intelliChat');
+      // MARKER: ROUTE_BACKEND_CONFIG_END
 
       const projectContext = firm.projects.flatMap((project) => [
         `Project: ${project.title}`,

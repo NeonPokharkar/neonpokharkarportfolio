@@ -3,10 +3,11 @@ import { Component, effect, HostListener, NgZone, OnDestroy, ViewChild } from '@
 import { FormsModule } from '@angular/forms';
 import { NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { chatAuthenticationPrompt } from './chat-auth';
-import { WebMcpChat, WebMcpChatError } from './webmcp-chat';
+import { WebMcpChat, WebMcpChatError, WebMcpEndpoints } from './webmcp-chat';
+import { backendUrl } from './backend-config';
 import { VerifiedUserService } from './verified-user.service';
 import { VerificationDialogComponent } from './app.routes';
-import { ChatSessionChannel, ChatSessionState, clearLegacyChatSnapshots, createChatSessionChannel } from './chat-session';
+import { ChatSessionChannel, ChatSessionState, ChatSessionUpdate, clearLegacyChatSnapshots, createChatSessionChannel } from './chat-session';
 import { BrowserTools } from './browser-tools';
 import { registerPortfolioTools } from './portfolio-browser-tools';
 import { findPortfolioContent, readPortfolioContent } from './portfolio-tool-content';
@@ -112,7 +113,6 @@ interface ProfileManifest {
   phone: string;
   linkedin: string;
   github: string;
-  intelliChatEndpoint: string;
   availability: ProfileAvailability;
   currentFocus: ProfileFocus;
   whatIBring: WhatIBring;
@@ -158,6 +158,7 @@ export class AppComponent implements OnDestroy {
     private readonly browserTools: BrowserTools
   ) {
     clearLegacyChatSnapshots();
+    this.initializeEmbeddedChatSync();
     effect(() => {
       if (this.verifiedUser.user()) {
         this.chatRequiresSignIn = false;
@@ -232,15 +233,12 @@ export class AppComponent implements OnDestroy {
         return { view: expanded ? 'expanded' : 'embedded' };
       },
       analyze: async topic => {
-        if (this.isChatRoute || this.chatBusy || this.chatRequiresSignIn || !this.verifiedUser.ready() || !this.intelliChatEndpoint) {
+        if (this.isChatRoute || this.chatBusy || this.chatRequiresSignIn || !this.verifiedUser.ready() || !this.mcpEndpoints) {
           throw new Error('The embedded chat is not ready to start an analysis.');
         }
-        this.chatInput = `Give me a detailed analysis of ${topic}.`;
-        this.chatOpen = true;
-        if (!this.expandChat()) {
+        if (!this.expandChat(`Give me a detailed analysis of ${topic}.`)) {
           throw new Error(this.chatError || 'Could not open the expanded chat.');
         }
-        void this.sendChatMessage();
         return { status: 'started' };
       },
       openSignIn: () => {
@@ -391,7 +389,9 @@ export class AppComponent implements OnDestroy {
   protected phone = '';
   protected linkedin = '';
   protected github = '';
-  protected intelliChatEndpoint = '';
+  // MARKER: PROFILE_BACKEND_CONFIG - Keep resolved MCP routes and profile configuration together
+  private apiProfile?: unknown;
+  private mcpEndpoints?: WebMcpEndpoints;
   protected availability: ProfileAvailability | undefined;
   protected currentFocus: ProfileFocus | undefined;
   protected whatIBring: WhatIBring | undefined;
@@ -411,7 +411,9 @@ export class AppComponent implements OnDestroy {
   protected chatRequiresSignIn = false;
   protected readonly chatAuthenticationMessage = chatAuthenticationPrompt;
   private chatSessionSync?: ChatSessionChannel;
-  private chatSessionId?: string;
+  protected chatCoordinatorReady = false;
+  private chatAcquiring = false;
+  private sharedAgentRetryable = false;
   protected readonly chatMessages: ChatMessage[] = [
     {
       role: 'assistant',
@@ -500,14 +502,20 @@ export class AppComponent implements OnDestroy {
       this.phone = profile.phone;
       this.linkedin = profile.linkedin;
       this.github = profile.github;
-      this.intelliChatEndpoint = profile.intelliChatEndpoint;
       this.availability = profile.availability;
       this.currentFocus = profile.currentFocus;
       this.whatIBring = profile.whatIBring;
       this.skills = profile.toolkit;
       this.interests = profile.interests;
-    } catch {
-      // Keep shared profile values empty when the manifest cannot be loaded.
+      this.apiProfile = profile;
+      this.mcpEndpoints = {
+        chat: backendUrl(profile, 'mcpChat').href,
+        tools: backendUrl(profile, 'mcpChatTools').href,
+        context: backendUrl(profile, 'mcpChatContext').href
+      };
+    } catch (error) {
+      console.error('Could not load profile configuration.', error);
+      this.chatError = 'Could not load the AI chat configuration.';
     }
   }
   // MARKER: DATA_LOADING_SECTION_END
@@ -536,20 +544,16 @@ export class AppComponent implements OnDestroy {
     this.resumeEmailError = '';
     this.resumeEmailMessage = '';
     try {
-      let apiEndpoint = this.intelliChatEndpoint;
-      if (!apiEndpoint) {
+      let profile = this.apiProfile;
+      if (!profile) {
         const profileResponse = await fetch('assets/profile/profile.json');
         if (!profileResponse.ok) {
           throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
         }
-        const profile = await profileResponse.json() as { intelliChatEndpoint?: unknown };
-        if (typeof profile.intelliChatEndpoint !== 'string' || !profile.intelliChatEndpoint.trim()) {
-          throw new Error('Invalid API configuration.');
-        }
-        apiEndpoint = profile.intelliChatEndpoint;
+        profile = await profileResponse.json();
       }
 
-      const response = await fetch(new URL('/resume/generate', apiEndpoint), {
+      const response = await fetch(backendUrl(profile, 'resumeGenerate'), {
         method: 'POST',
         headers: { Authorization: `Bearer ${accessToken}` }
       });
@@ -1335,40 +1339,15 @@ export class AppComponent implements OnDestroy {
     this.chatError = '';
   }
 
-  protected expandChat(): boolean {
-    let newChannel: ChatSessionChannel | undefined;
-    let sessionId = this.chatSessionId;
-
-    if (!sessionId) {
-      if (typeof crypto.randomUUID !== 'function') {
-        this.chatError = 'This browser cannot securely open a synchronized chat window. Continue chatting here instead.';
-        return false;
-      }
-
-      sessionId = crypto.randomUUID();
-      const channel = createChatSessionChannel(
-        sessionId,
-        (state) => this.zone.run(() => this.applyChatSessionState(state)),
-        () => this.chatSessionSync?.publish(this.getChatSessionState())
-      );
-      if (!channel) {
-        this.chatError = 'This browser does not support private live chat handoff. Continue chatting here instead.';
-        return false;
-      }
-      this.chatSessionSync = channel;
-      this.chatSessionId = sessionId;
-      newChannel = channel;
-    }
-
+  // MARKER: SEPARATE_CHAT_WINDOW - Open the expanded chat without sharing the embedded session
+  protected expandChat(prompt?: string): boolean {
     const chatUrl = new URL('/chat', window.location.origin);
-    chatUrl.hash = sessionId;
+    if (prompt) {
+      chatUrl.searchParams.set('prompt', prompt);
+      chatUrl.searchParams.set('autoSend', '1');
+    }
     const chatWindow = window.open(chatUrl.href, 'AditysAI', 'width=900,height=700,resizable=yes,scrollbars=yes');
     if (!chatWindow) {
-      if (newChannel) {
-        newChannel.close();
-        this.chatSessionSync = undefined;
-        this.chatSessionId = undefined;
-      }
       this.chatError = 'Allow pop-ups for this site to open the full chat window.';
       return false;
     }
@@ -1392,27 +1371,108 @@ export class AppComponent implements OnDestroy {
   }
 
   private applyChatSessionState(state: ChatSessionState): void {
-    if (this.agentInFlight || this.canRetryAgent) {
-      return;
-    }
     this.chatMessages.splice(1, this.chatMessages.length - 1, ...state.messages);
     this.chatInput = state.draft;
     this.conversationSummary = state.conversationSummary;
     this.lastRelevantConversation = state.lastRelevantConversation;
-    this.chatBusy = state.busy || this.agentInFlight;
     this.chatRequiresSignIn = state.requiresSignIn;
   }
+
+  // MARKER: EMBEDDED_CHAT_SYNC_START - Join the embedded group and serialize turns across tabs
+  private initializeEmbeddedChatSync(): void {
+    try {
+      const channel = createChatSessionChannel('embedded',
+        update => this.zone.run(() => this.receiveEmbeddedChatState(update)),
+        message => this.zone.run(() => { this.chatCoordinatorReady = false; this.chatError = message; }));
+      this.chatSessionSync = channel;
+      void channel.ready.then(() => this.zone.run(() => { this.chatCoordinatorReady = true; }))
+        .catch(error => this.zone.run(() => { this.chatError = error instanceof Error ? error.message : 'Shared chat is unavailable.'; }));
+    } catch (error) {
+      this.chatError = error instanceof Error ? error.message : 'Shared chat is unavailable in this browser.';
+    }
+  }
+
+  private receiveEmbeddedChatState(update: ChatSessionUpdate): void {
+    this.sharedAgentRetryable = update.retryable;
+    if (!this.agentInFlight) {
+      if (update.state) this.applyChatSessionState(update.state);
+      this.chatBusy = update.busy;
+      if (update.notice) this.chatError = update.notice;
+    }
+  }
+
+  private async acquireEmbeddedAgent(): Promise<WebMcpChat> {
+    if (!this.mcpEndpoints) throw new Error('The AI chat endpoint is not available yet.');
+    const channel = this.chatSessionSync;
+    if (!channel || !this.chatCoordinatorReady || this.chatAcquiring) throw new Error('Shared chat is unavailable or already starting a request.');
+    this.chatAcquiring = true;
+    let acquired: Awaited<ReturnType<ChatSessionChannel['acquire']>>;
+    try {
+      acquired = await channel.acquire();
+    } finally {
+      this.chatAcquiring = false;
+    }
+    if (!acquired) throw new Error('Another embedded chat is processing a request.');
+    this.agentInFlight = true;
+    if (acquired.state) this.applyChatSessionState(acquired.state);
+    const agent = new WebMcpChat(
+      this.mcpEndpoints,
+      this.browserTools,
+      () => this.verifiedUser.getAccessToken(),
+      () => this.router.url,
+      async () => {
+        try {
+          await channel.checkpoint(this.getChatSessionState(), agent.snapshot(this.verifiedUser.getChatSessionId()));
+        } catch (error) {
+          throw new WebMcpChatError(error instanceof Error ? error.message : 'Could not save chat progress.', true);
+        }
+      }
+    );
+    try {
+      agent.restore(acquired.agent, this.verifiedUser.getChatSessionId());
+    } catch (error) {
+      await channel.finish(this.getChatSessionState(), acquired.agent);
+      this.agentInFlight = false;
+      throw error;
+    }
+    this.webMcpChat = agent;
+    this.pendingAssistantIndex = agent.canRetry ? this.chatMessages.length - 1 : -1;
+    return agent;
+  }
+
+  private async finishEmbeddedAgent(agent: WebMcpChat): Promise<void> {
+    const channel = this.chatSessionSync;
+    try {
+      if (!channel) throw new Error('The shared chat connection is closed.');
+      this.sharedAgentRetryable = agent.canRetry;
+      await channel.finish(this.getChatSessionState(), agent.snapshot(this.verifiedUser.getChatSessionId()));
+    } catch (error) {
+      this.chatError = error instanceof Error ? error.message : 'Could not save the shared chat state.';
+      channel?.close();
+      this.chatCoordinatorReady = false;
+    } finally {
+      this.agentInFlight = false;
+      this.chatBusy = false;
+    }
+  }
+  // MARKER: EMBEDDED_CHAT_SYNC_END
 
   private publishChatSessionState(): void {
     this.chatSessionSync?.publish(this.getChatSessionState());
   }
 
-  // MARKER: AGENT_WINDOW_CLOSURE - Release the expanded composer when this document leaves
+  // MARKER: AGENT_WINDOW_CLOSURE - Release the embedded turn when this document leaves
   @HostListener('window:pagehide')
   protected releaseChatOnPageHide(): void {
-    if (this.agentInFlight || this.canRetryAgent) {
-      this.chatSessionSync?.publish({ ...this.getChatSessionState(), busy: false });
-    }
+    this.chatSessionSync?.close();
+    this.chatSessionSync = undefined;
+    this.chatCoordinatorReady = false;
+  }
+
+  // MARKER: EMBEDDED_CHAT_RECONNECT - Rejoin after a back-forward cache restore
+  @HostListener('window:pageshow', ['$event'])
+  protected reconnectEmbeddedChat(event: PageTransitionEvent): void {
+    if (event.persisted && !this.chatSessionSync) this.initializeEmbeddedChatSync();
   }
 
   // MARKER: CHAT_SYSTEM_START - AI chat message handling with Intelli Chat API
@@ -1462,7 +1522,7 @@ export class AppComponent implements OnDestroy {
       return;
     }
 
-    if (!this.intelliChatEndpoint) {
+    if (!this.mcpEndpoints) {
       this.chatError = 'The AI chat endpoint is not available yet. Please try again shortly.';
       return;
     }
@@ -1471,14 +1531,16 @@ export class AppComponent implements OnDestroy {
       return;
     }
 
-    this.webMcpChat ??= new WebMcpChat(
-      this.intelliChatEndpoint,
-      this.browserTools,
-      () => this.verifiedUser.getAccessToken(),
-      () => this.router.url
-    );
-    if (this.webMcpChat.canRetry) {
+    let agent: WebMcpChat;
+    try {
+      agent = await this.acquireEmbeddedAgent();
+    } catch (error) {
+      this.chatError = error instanceof Error ? error.message : 'Could not acquire the shared chat.';
+      return;
+    }
+    if (agent.canRetry) {
       this.chatError = 'Retry the previous request before sending a new message.';
+      await this.finishEmbeddedAgent(agent);
       return;
     }
 
@@ -1487,65 +1549,73 @@ export class AppComponent implements OnDestroy {
     this.chatError = '';
     this.chatRequiresSignIn = false;
     this.chatBusy = true;
-    this.agentInFlight = true;
     const assistantMessage: ChatMessage = { role: 'assistant', content: '' };
     this.pendingAssistantIndex = this.chatMessages.length;
     this.chatMessages.push(assistantMessage);
     this.publishChatSessionState();
 
     try {
-      this.completeAgentAnswer(await this.webMcpChat.start(content));
+      this.completeAgentAnswer(await agent.start(content));
     } catch (error: unknown) {
       this.handleAgentError(error);
     } finally {
-      this.agentInFlight = false;
       this.chatBusy = false;
-      this.publishChatSessionState();
+      await this.finishEmbeddedAgent(agent);
     }
   }
 
   // MARKER: EMBEDDED_AGENT_RETRY_START - Retry the exact request without repeating browser actions
   protected get canRetryAgent(): boolean {
-    return this.webMcpChat?.canRetry ?? false;
+    return this.agentInFlight ? !!this.webMcpChat?.canRetry : this.sharedAgentRetryable;
   }
 
   protected async retryAgent(): Promise<void> {
-    if (!this.webMcpChat?.canRetry || this.chatBusy) {
+    if (!this.canRetryAgent || this.chatBusy) {
+      return;
+    }
+    let agent: WebMcpChat;
+    try {
+      agent = await this.acquireEmbeddedAgent();
+    } catch (error) {
+      this.chatError = error instanceof Error ? error.message : 'Could not acquire the shared chat.';
       return;
     }
     this.chatBusy = true;
-    this.agentInFlight = true;
     this.chatError = '';
     this.publishChatSessionState();
     try {
-      this.completeAgentAnswer(await this.webMcpChat.resume());
+      this.completeAgentAnswer(await agent.resume());
     } catch (error: unknown) {
       this.handleAgentError(error);
     } finally {
-      this.agentInFlight = false;
       this.chatBusy = false;
-      this.publishChatSessionState();
+      await this.finishEmbeddedAgent(agent);
     }
   }
 
   protected async cancelAgent(): Promise<void> {
-    if (!this.webMcpChat?.canRetry || this.chatBusy) {
+    if (!this.canRetryAgent || this.chatBusy) {
+      return;
+    }
+    let agent: WebMcpChat;
+    try {
+      agent = await this.acquireEmbeddedAgent();
+    } catch (error) {
+      this.chatError = error instanceof Error ? error.message : 'Could not acquire the shared chat.';
       return;
     }
     this.chatBusy = true;
-    this.agentInFlight = true;
     this.publishChatSessionState();
     try {
-      const cancelled = await this.webMcpChat.cancel();
+      const cancelled = await agent.cancel();
       this.handleAgentError(new Error(cancelled
         ? 'Request cancelled. Any action already started may still have occurred.'
         : 'Request abandoned; the server may still process it. Any action already started may still have occurred.'));
     } catch (error: unknown) {
       this.handleAgentError(error);
     } finally {
-      this.agentInFlight = false;
       this.chatBusy = false;
-      this.publishChatSessionState();
+      await this.finishEmbeddedAgent(agent);
     }
   }
 

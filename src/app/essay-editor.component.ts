@@ -1,6 +1,7 @@
 import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { VerifiedUserService } from './verified-user.service';
+import { backendUrl, BackendEndpoint } from './backend-config';
 
 export interface EssayEditorRecord {
   slug: string;
@@ -22,10 +23,6 @@ interface EssayDraft {
   title: string;
   category: string;
   html: string;
-}
-
-interface EssayApiConfig {
-  intelliChatEndpoint: string;
 }
 
 @Component({
@@ -328,7 +325,8 @@ export class EssayEditorComponent implements OnChanges, OnDestroy {
     this.nextOtpAt = requestedAt + 30000;
     this.now = requestedAt;
     try {
-      const { response, result } = await this.request('/ingest/essay/otp', token);
+      // MARKER: ESSAY_BACKEND_ENDPOINTS_START - Use configured ingestion routes
+      const { response, result } = await this.request('essayIngestOtp', token);
       if (!this.isCurrentSession(token)) {
         return;
       }
@@ -405,7 +403,8 @@ export class EssayEditorComponent implements OnChanges, OnDestroy {
       ? { slug: this.essay.slug, ...draft }
       : draft;
     try {
-      const { response, result } = await this.request('/ingest/essay', token, payload, this.otp);
+      const { response, result } = await this.request('essayIngest', token, payload, this.otp);
+      // MARKER: ESSAY_BACKEND_ENDPOINTS_END
       if (!this.isCurrentSession(token)) {
         return;
       }
@@ -514,7 +513,7 @@ export class EssayEditorComponent implements OnChanges, OnDestroy {
   }
 
   private async request(
-    path: string,
+    endpoint: BackendEndpoint,
     token: string,
     draft?: EssayDraft & { slug?: string },
     otp?: string
@@ -529,17 +528,12 @@ export class EssayEditorComponent implements OnChanges, OnDestroy {
         throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
       }
       const profile: unknown = await profileResponse.json();
-      if (!profile || typeof profile !== 'object' || !('intelliChatEndpoint' in profile) ||
-          typeof profile.intelliChatEndpoint !== 'string') {
-        throw new Error('Invalid API configuration.');
-      }
-      const config = profile as EssayApiConfig;
       const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
       if (draft && otp) {
         headers['Content-Type'] = 'application/json';
         headers['X-Ingest-OTP'] = otp;
       }
-      const response = await fetch(new URL(path, config.intelliChatEndpoint), {
+      const response = await fetch(backendUrl(profile, endpoint), {
         method: 'POST',
         headers,
         body: draft ? JSON.stringify(draft) : undefined,

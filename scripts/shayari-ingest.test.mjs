@@ -9,6 +9,12 @@ const source = readFileSync(fileURLToPath(new URL('../src/app/shayari-editor.com
 const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, experimentalDecorators: true }
 }).outputText;
+// MARKER: SHAYARI_CONFIG_TEST_FIXTURE - Exercise profile-based endpoint resolution
+const backendConfig = {};
+vm.runInNewContext(ts.transpileModule(
+  readFileSync(fileURLToPath(new URL('../src/app/backend-config.ts', import.meta.url)), 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS } }
+).outputText, { exports: backendConfig, URL });
 
 function createEditor() {
   let now = 1700000000000;
@@ -47,7 +53,9 @@ function createEditor() {
     setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     fetch: async (url, options) => {
       if (typeof url === 'string') {
-        return { ok: true, json: async () => ({ intelliChatEndpoint: 'https://example.test/chat' }) };
+        return { ok: true, json: async () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
+          shayariIngestOtp: '/ingest/shayari/otp', shayariIngest: '/ingest/shayari'
+        } }) };
       }
       requests.push({ url: String(url), ...options });
       const response = responses.shift();
@@ -72,6 +80,7 @@ function createEditor() {
       }
       if (name === '@angular/forms') return { FormsModule: class {} };
       if (name === './verified-user.service') return { VerifiedUserService: class {} };
+      if (name === './backend-config') return backendConfig;
       throw new Error(`Unexpected import: ${name}`);
     }
   };

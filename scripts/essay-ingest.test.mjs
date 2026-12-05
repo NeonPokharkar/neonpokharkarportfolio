@@ -9,6 +9,12 @@ const source = readFileSync(fileURLToPath(new URL('../src/app/essay-editor.compo
 const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, experimentalDecorators: true }
 }).outputText;
+// MARKER: ESSAY_CONFIG_TEST_FIXTURE - Exercise profile-based endpoint resolution
+const backendConfig = {};
+vm.runInNewContext(ts.transpileModule(
+  readFileSync(fileURLToPath(new URL('../src/app/backend-config.ts', import.meta.url)), 'utf8'),
+  { compilerOptions: { module: ts.ModuleKind.CommonJS } }
+).outputText, { exports: backendConfig, URL });
 
 function createEditor(essay = null) {
   const requests = [];
@@ -43,7 +49,9 @@ function createEditor(essay = null) {
     setTimeout, clearTimeout, setInterval, clearInterval,
     fetch: async (url, options) => {
       if (typeof url === 'string') {
-        return { ok: true, json: async () => ({ intelliChatEndpoint: 'https://example.test/intelli-chat' }) };
+        return { ok: true, json: async () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
+          essayIngestOtp: '/ingest/essay/otp', essayIngest: '/ingest/essay'
+        } }) };
       }
       requests.push({ url: String(url), ...options });
       const response = responses.shift();
@@ -65,6 +73,7 @@ function createEditor(essay = null) {
       }
       if (name === '@angular/forms') return { FormsModule: class {} };
       if (name === './verified-user.service') return { VerifiedUserService: class {} };
+      if (name === './backend-config') return backendConfig;
       throw new Error(`Unexpected import: ${name}`);
     }
   };

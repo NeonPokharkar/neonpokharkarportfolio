@@ -65,6 +65,7 @@ Every important section in your code has a **marker comment**:
 | `PROFILE_CSP_SERVE` | Generate the CSP for the development server | `scripts/csp-builder/serve.cjs` | Development integration |
 | `PROFILE_CSP_PLACEHOLDER` | CSP template filled by the Angular builder | `src/index.html` | CSP directives |
 | `PROFILE_CSP_TESTS` | Test origin selection and CSP injection rejection | `scripts/csp-builder.test.mjs` | CSP regression tests |
+| `CHAT_VISITOR_NOTICE_TEST` | Verify both chat views omit conversation-sharing notices | `scripts/static.test.mjs` | Chat UI regression tests |
 
 ### URL-free error reporting
 

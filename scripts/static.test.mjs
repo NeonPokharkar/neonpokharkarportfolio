@@ -269,3 +269,14 @@ test('chat window handoff does not persist transcript or draft state in web stor
   assert.doesNotMatch(sync, /accessToken|Authorization/);
   assert.doesNotMatch(worker, /localStorage|sessionStorage|accessToken|Authorization/);
 });
+
+// MARKER: CHAT_VISITOR_NOTICE_TEST - Keep conversation implementation details out of both chat views
+test('chat views do not show conversation-sharing notices', async () => {
+  const [embedded, expanded] = await Promise.all([
+    read('src/app/main/app.component.html'),
+    read('src/app/components/chat-page/chat-page.component.html')
+  ]);
+  for (const template of [embedded, expanded]) {
+    assert.doesNotMatch(template, /(?:Embedded|Expanded) chats share a conversation/i);
+  }
+});

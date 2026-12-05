@@ -13,6 +13,10 @@
 .context-center span { color: var(--theme-hex-ff9a79); font-size: 10px; font-weight: 700; letter-spacing: .14em; text-transform: uppercase; }
 .context-center h2 { font-size: clamp(18px, 2.5vw, 29px); letter-spacing: -.04em; line-height: 1.1; margin: 12px 0; overflow-wrap: anywhere; }
 .context-center p { color: var(--theme-hex-c6c0b8); font-size: 12px; margin: 0; }
+/* MARKER: CONTEXT_LOADING_SPINNER_STYLES - Indicate pending suggestions without motion when requested */
+.context-center .context-spinner { animation: context-spinner-rotate .8s linear infinite; border: 3px solid var(--theme-hex-71635b); border-radius: 50%; border-top-color: var(--theme-accent); display: block; height: 28px; margin: 16px auto 0; width: 28px; }
+@keyframes context-spinner-rotate { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .context-center .context-spinner { animation: none; } }
 .context-question { background: var(--theme-hex-25211f); border: 1px solid var(--theme-hex-71635b); border-radius: 16px; color: var(--theme-paper); cursor: pointer; font: inherit; font-size: 13px; font-weight: 600; left: 50%; line-height: 1.35; padding: 14px 16px; position: absolute; text-align: center; top: 50%; transform: translate(-50%, -50%); width: 190px; }
 .context-question:hover, .context-question:focus-visible { background: var(--theme-accent); border-color: var(--theme-accent); color: var(--theme-white); outline: 2px solid var(--theme-white); outline-offset: 3px; }
 .context-question-0 { left: 50%; top: 6px; transform: translateX(-50%); }
@@ -24,7 +28,8 @@
 .context-error { color: var(--theme-hex-ffb7a4); font-size: 13px; margin: 8px 0 0; text-align: center; }
 .context-status { background: var(--theme-ink); border-radius: 8px; bottom: 24px; color: var(--theme-white); font-size: 13px; left: 50%; margin: 0; padding: 10px 16px; position: fixed; transform: translateX(-50%); z-index: 10001; }
 .context-status:empty { display: none; }
-.context-hint { background: var(--theme-ink); border-radius: 8px; color: var(--theme-white); font-size: 12px; margin: 0; max-width: 260px; padding: 8px 12px; pointer-events: none; position: fixed; z-index: 10001; }
+/* MARKER: CONTEXT_HOVER_HINT_STYLES - Position only the pointer hint, not the dialog instructions */
+.context-hover-hint { background: var(--theme-ink); border-radius: 8px; color: var(--theme-white); font-size: 12px; margin: 0; max-width: 260px; padding: 8px 12px; pointer-events: none; position: fixed; z-index: 10001; }
 @media (max-height: 580px) {
   .context-orbit { height: auto; padding: 8px 0 12px; }
   .context-center { margin: 0 auto 16px; max-width: 100%; position: static; transform: none; width: auto; }

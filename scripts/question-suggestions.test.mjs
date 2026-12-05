@@ -96,16 +96,20 @@ function paletteHarness(requestQuestionSuggestions, QuestionSuggestionsError) {
   });
   const component = Object.create(exports.AppComponent.prototype);
   const context = new HTMLElement();
+  let localLoads = 0;
   Object.assign(component, {
     router: { url: '/' }, chatOpen: false, menuOpen: false, contextMenu: null,
-    contextRequestId: 0, contextSuggestionRequest: null, hoveredContext: context,
-    contextQuestions: Promise.resolve({ project: { generic: ['One', 'Two', 'Three', 'Four', 'Five'], specific: {} } }),
+    contextSuggestionRequest: null, hoveredContext: context,
+    loadContextQuestions: async () => {
+      localLoads++;
+      return { project: { generic: ['One', 'Two', 'Three', 'Four', 'Five'], specific: {} } };
+    },
     apiProfile: profile
   });
-  return { component, context };
+  return { component, context, get localLoads() { return localLoads; } };
 }
 
-test('palette displays local questions until API results arrive and ignores a closed request', async () => {
+test('palette stays empty while loading and never loads local questions on success or cancellation', async () => {
   let finish;
   let captured;
   const api = apiHarness(() => {});
@@ -116,10 +120,15 @@ test('palette displays local questions until API results arrive and ignores a cl
   const opening = h.component.openContextMenu(h.context);
   await new Promise(resolve => setImmediate(resolve));
   assert.equal(captured.topic, 'project Nrup');
-  assert.equal(h.component.contextMenu.questions.length, 5);
+  assert.equal(h.component.contextMenu.questions.length, 0);
+  assert.equal(h.component.contextMenu.loading, true);
+  assert.match(h.component.contextStatus, /loading/i);
+  assert.equal(h.localLoads, 0);
   finish(entries.map(entry => entry.question));
   await opening;
   assert.deepEqual(Array.from(h.component.contextMenu.questions), entries.map(entry => entry.question));
+  assert.equal(h.component.contextMenu.loading, false);
+  assert.equal(h.localLoads, 0);
   assert.match(h.component.contextStatus, /inaccurate/);
 
   h.component.closeContextMenu();
@@ -130,20 +139,23 @@ test('palette displays local questions until API results arrive and ignores a cl
   finish(['stale']);
   await next;
   assert.equal(h.component.contextMenu, null);
+  assert.equal(h.localLoads, 0);
 });
 
-test('palette keeps local questions and explains rate limiting', async () => {
+test('palette loads local questions only after a failure and explains rate limiting', async () => {
   const api = apiHarness(() => {});
   const h = paletteHarness(async () => { throw new api.QuestionSuggestionsError(429, 30); }, api.QuestionSuggestionsError);
   await h.component.openContextMenu(h.context);
   assert.equal(h.component.contextMenu.questions.length, 5);
+  assert.equal(h.component.contextMenu.loading, false);
+  assert.equal(h.localLoads, 1);
   assert.match(h.component.contextStatus, /rate limit exceeded.*30 seconds.*local questions/i);
 });
 
 test('palette reports unavailable suggestions even when local questions cannot be loaded', async () => {
   const api = apiHarness(() => {});
   const h = paletteHarness(async () => { throw new api.QuestionSuggestionsError(503); }, api.QuestionSuggestionsError);
-  h.component.contextQuestions = Promise.resolve(null);
+  h.component.loadContextQuestions = async () => null;
   await h.component.openContextMenu(h.context);
   assert.equal(h.component.contextMenu.questions.length, 0);
   assert.match(h.component.contextStatus, /unavailable/i);

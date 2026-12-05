@@ -157,11 +157,11 @@ prompt on a route.
 On desktop, hovering over portfolio content may show a hint. Press Alt+Q or
 double right-click over content to open contextual questions. Select one to
 open chat and send it; press Escape, right-click, or click outside to close.
-The palette initially shows local templates while requesting five AI-generated
+The palette shows a loading indicator while requesting five AI-generated
 questions for the content's category and heading. Generated questions may be
 inaccurate. If the request fails or the separate 25-requests-per-IP rolling
-24-hour limit is reached, the palette reports the error and keeps the local
-questions. The public API stores submitted topics and generated questions, so
+24-hour limit is reached, the palette reports the error and loads local
+question templates instead. The public API stores submitted topics and generated questions, so
 do not use sensitive content as a topic. It requires no sign-in. For cross-origin
 requests, the backend must expose `Retry-After` via CORS for the palette to show
 the retry delay.
@@ -195,8 +195,7 @@ for the hero), and home service cards use their titles. Project, experience,
 and education cards on the home page use their respective categories. For other
 general content, use the section's HTML `id` if it has one; otherwise use its
 displayed heading text. Keys are case-sensitive. `{topic}` is replaced with the
-content heading. Each
-opening randomly selects up to five distinct specific questions first, then
+content heading. Each fallback randomly selects up to five distinct specific questions first, then
 fills any remaining slots from that category's generic questions; the selected
 questions are also displayed in random order. Content without a matching list
 uses the generic questions.

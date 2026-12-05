@@ -62,7 +62,13 @@ Every important section in your code has a **marker comment**:
 |--------|---------|------|----------|
 | `QUESTION_SUGGESTIONS_API_START/END` | Request and validate public API suggestions | `src/app/utility/question-suggestions.ts` | API contract and errors |
 | `CONTEXT_SUGGESTION_REQUEST` | Track cancellation of an active request | `src/app/main/app.component.ts` | Request lifecycle |
-| `CONTEXT_SUGGESTIONS_LOADING_START/END` | Replace local questions when the active request succeeds | `src/app/main/app.component.ts` | Palette loading and fallback |
+| `CONTEXT_SUGGESTIONS_LOADING_START/END` | Load API questions before falling back to local templates | `src/app/main/app.component.ts` | Palette loading and fallback |
+| `CONTEXT_LOCAL_FALLBACK_START/END` | Select bundled questions only after API failure | `src/app/main/app.component.ts` | Fallback selection |
+| `CONTEXT_LOADING_FOCUS` | Retain keyboard focus while questions are loading | `src/app/main/app.component.ts` | Palette keyboard access |
+| `CONTEXT_LOADING_SPINNER` | Show a loading indicator in the palette | `src/app/main/app.component.html` | Loading indicator |
+| `CONTEXT_LOADING_SPINNER_STYLES` | Style the loading indicator and reduced-motion state | `src/app/main/app.component.css` | Loading appearance |
+| `CONTEXT_HOVER_HINT` | Separate the pointer hint from dialog instructions | `src/app/main/app.component.html` | Pointer hint |
+| `CONTEXT_HOVER_HINT_STYLES` | Position the pointer hint independently | `src/app/main/app.component.css` | Hint appearance |
 | `CONTEXT_SUGGESTIONS_STATUS` | Announce request status in the palette | `src/app/main/app.component.html` | Loading and error messages |
 | `QUESTION_SUGGESTIONS_TESTS` | Exercise API requests, failures, and palette lifecycle | `scripts/question-suggestions.test.mjs` | Suggestions regression tests |
 

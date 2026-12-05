@@ -397,12 +397,16 @@
 
 @if (contextMenu; as context) {
   <div class="context-backdrop" (click)="closeContextMenu()">
-    <section class="context-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="context-title" aria-describedby="context-instructions context-hint" (click)="$event.stopPropagation()">
+    <section class="context-dialog" role="dialog" tabindex="-1" aria-modal="true" aria-labelledby="context-title" aria-describedby="context-instructions context-hint" [attr.aria-busy]="context.loading" (click)="$event.stopPropagation()">
       <div class="context-orbit">
         <div class="context-center">
           <span>Explore this</span>
           <h2 id="context-title">{{ context.title }}</h2>
           <p id="context-instructions">Choose a question to ask the AI</p>
+          <!-- MARKER: CONTEXT_LOADING_SPINNER - Show progress until suggestions or fallback are ready -->
+          @if (context.loading) {
+            <span class="context-spinner" aria-hidden="true"></span>
+          }
         </div>
         @for (question of context.questions; track $index) {
           <button class="context-question" [class]="'context-question context-question-' + $index" type="button" (click)="askContextQuestion(question)">{{ question }}</button>
@@ -418,7 +422,8 @@
 }
 <p class="context-status" role="status" aria-live="polite">{{ contextMenu ? '' : contextStatus }}</p>
 @if (contextHint) {
-  <p class="context-hint" [style.left.px]="contextHint.x + 16" [style.top.px]="contextHint.y + 16">Press Alt+Q or right click twice to open AI command palette</p>
+  <!-- MARKER: CONTEXT_HOVER_HINT - Keep the pointer hint separate from dialog instructions -->
+  <p class="context-hover-hint" [style.left.px]="contextHint.x + 16" [style.top.px]="contextHint.y + 16">Press Alt+Q or right click twice to open AI command palette</p>
 }
 
 <app-verification-dialog context="chat" [autoOpen]="false" />

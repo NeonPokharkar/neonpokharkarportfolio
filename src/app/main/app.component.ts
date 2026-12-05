@@ -313,7 +313,6 @@ export class AppComponent implements OnDestroy {
     });
     void this.loadHomeData();
     void this.loadProfile();
-    this.contextQuestions = this.loadContextQuestions();
     this.routerEvents = this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
         if (event.url.split(/[?#]/)[0] === '/chat') {
@@ -374,15 +373,13 @@ export class AppComponent implements OnDestroy {
   protected menuOpen = false;
   protected profileMenuOpen = false;
   private clickPointerTimer: ReturnType<typeof setTimeout> | undefined;
-  protected contextMenu: { title: string; questions: string[] } | null = null;
+  protected contextMenu: { title: string; questions: string[]; loading: boolean } | null = null;
   protected contextStatus = '';
   private contextHoverTimer: ReturnType<typeof setTimeout> | undefined;
   private hoveredContext: HTMLElement | null = null;
   private dismissedContext: HTMLElement | null = null;
   private contextPreviousFocus: HTMLElement | null = null;
   private contextStatusTimer: ReturnType<typeof setTimeout> | undefined;
-  private readonly contextQuestions: Promise<ContextQuestions | null>;
-  private contextRequestId = 0;
   // MARKER: CONTEXT_SUGGESTION_REQUEST - Cancel obsolete requests when the palette closes
   private contextSuggestionRequest: AbortController | null = null;
   protected contextHint: { x: number; y: number } | null = null;
@@ -1020,6 +1017,10 @@ export class AppComponent implements OnDestroy {
           event.preventDefault();
           first.focus();
         }
+      } else {
+        // MARKER: CONTEXT_LOADING_FOCUS - Keep keyboard focus in the dialog while no questions exist
+        event.preventDefault();
+        dialog?.focus();
       }
       return;
     }
@@ -1067,7 +1068,6 @@ export class AppComponent implements OnDestroy {
   }
 
   protected cancelContextHover(): void {
-    this.contextRequestId += 1;
     this.hideContextHint();
     if (this.contextHoverTimer !== undefined) {
       clearTimeout(this.contextHoverTimer);
@@ -1149,12 +1149,7 @@ export class AppComponent implements OnDestroy {
 
   private async openContextMenu(context: HTMLElement): Promise<void> {
     this.cancelContextHover();
-    const requestId = this.contextRequestId;
-    if (!context.isConnected || !this.canUseContextMenu() || window.getSelection()?.toString()) {
-      return;
-    }
-    const manifest = await this.contextQuestions;
-    if (requestId !== this.contextRequestId || context !== this.hoveredContext ||
+    if (context !== this.hoveredContext ||
         !context.isConnected || !this.canUseContextMenu() || window.getSelection()?.toString()) {
       return;
     }
@@ -1183,29 +1178,15 @@ export class AppComponent implements OnDestroy {
       category = 'general';
     }
     const key = subject.dataset['contextKey'] || identified?.dataset['contextKey'] || subject.id || title;
-    const group = manifest?.[category];
-    const specific = group && Object.hasOwn(group.specific, key) ? group.specific[key] : [];
-    const render = (questions: string[]): string[] =>
-      [...new Set(questions.map((question) => question.replaceAll('{topic}', topic)))];
-    const shuffle = (questions: string[]): string[] => {
-      for (let index = questions.length - 1; index > 0; index -= 1) {
-        const selected = Math.floor(Math.random() * (index + 1));
-        [questions[index], questions[selected]] = [questions[selected], questions[index]];
-      }
-      return questions;
-    };
-    const itemQuestions = shuffle(render(specific));
-    const genericQuestions = shuffle(render(group?.generic ?? [])).filter((question) => !itemQuestions.includes(question));
-    const questions = shuffle([...itemQuestions, ...genericQuestions].slice(0, 5));
     this.contextPreviousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (this.contextStatusTimer !== undefined) {
       clearTimeout(this.contextStatusTimer);
       this.contextStatusTimer = undefined;
     }
     this.contextStatus = 'Loading AI-generated suggestions...';
-    this.contextMenu = { title: topic, questions };
+    this.contextMenu = { title: topic, questions: [], loading: true };
     setTimeout(() => document.querySelector<HTMLElement>('.context-dialog')?.focus());
-    // MARKER: CONTEXT_SUGGESTIONS_LOADING_START - Replace local questions only for the active palette
+    // MARKER: CONTEXT_SUGGESTIONS_LOADING_START - Load API suggestions before using local fallback
     const controller = new AbortController();
     this.contextSuggestionRequest = controller;
     const rawApiTopic = category === 'experience' && subject.dataset['contextKey']
@@ -1218,12 +1199,19 @@ export class AppComponent implements OnDestroy {
         return;
       }
       this.contextMenu.questions = suggestions;
+      this.contextMenu.loading = false;
       this.contextStatus = 'AI-generated questions may be inaccurate.';
     } catch (error) {
       if (controller.signal.aborted || this.contextSuggestionRequest !== controller || !this.contextMenu) {
         return;
       }
       console.error('Could not load AI-generated contextual questions.', safeErrorDetail(error));
+      const questions = await this.localContextQuestions(category, key, topic);
+      if (controller.signal.aborted || this.contextSuggestionRequest !== controller || !this.contextMenu) {
+        return;
+      }
+      this.contextMenu.questions = questions;
+      this.contextMenu.loading = false;
       const fallback = questions.length ? ' Showing local questions.' : '';
       if (error instanceof QuestionSuggestionsError && error.status === 429) {
         const retry = error.retryAfterSeconds !== undefined
@@ -1240,6 +1228,30 @@ export class AppComponent implements OnDestroy {
     }
     // MARKER: CONTEXT_SUGGESTIONS_LOADING_END
   }
+
+  // MARKER: CONTEXT_LOCAL_FALLBACK_START - Select bundled questions only after an API failure
+  private async localContextQuestions(category: ContextQuestionCategory, key: string, topic: string): Promise<string[]> {
+    const manifest = await this.loadContextQuestions();
+    const group = manifest?.[category];
+    const specific = group && Object.hasOwn(group.specific, key) ? group.specific[key] : [];
+    const render = (questions: string[]): string[] =>
+      [...new Set(questions.map((question) => question.replaceAll('{topic}', topic)))];
+    const shuffle = (questions: string[]): string[] => {
+      for (let index = questions.length - 1; index > 0; index -= 1) {
+        const selected = Math.floor(Math.random() * (index + 1));
+        [questions[index], questions[selected]] = [questions[selected], questions[index]];
+      }
+      return questions;
+    };
+    const itemQuestions = shuffle(render(specific));
+    const genericQuestions = shuffle(render(group?.generic ?? [])).filter((question) => !itemQuestions.includes(question));
+    const questions = shuffle([...itemQuestions, ...genericQuestions].slice(0, 5));
+    if (manifest && questions.length < 5) {
+      console.error('Not enough distinct local contextual questions for the selected category.');
+    }
+    return questions;
+  }
+  // MARKER: CONTEXT_LOCAL_FALLBACK_END
 
   protected closeContextMenu(): void {
     this.contextSuggestionRequest?.abort();

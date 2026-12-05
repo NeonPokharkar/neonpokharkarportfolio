@@ -56,6 +56,38 @@ Every important section in your code has a **marker comment**:
 
 ## 📍 All Markers by File
 
+### Mobile voice chat
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `MOBILE_VOICE_STATE` | Track the mobile voice session and history entry | `src/app/main/app.component.ts` | Mobile voice state |
+| `MOBILE_VOICE_CONTROLS_START/END` | Handle recording, double tap, Back, and resize | `src/app/main/app.component.ts` | Mobile voice behavior |
+| `MOBILE_PROJECT_CHAT` | Keep project prompts available without a mobile panel | `src/app/main/app.component.ts` | Mobile project chat |
+| `MOBILE_VOICE_LAUNCHER_START/END` | Provide the audio-only button and recovery messages | `src/app/main/app.component.html` | Mobile voice interface |
+| `MOBILE_VOICE_LAUNCHER_STYLES_START/END` | Style the circular control and compact messages | `src/app/main/app.component.css` | Mobile voice appearance |
+| `MOBILE_VOICE_TESTS` | Test voice taps, cancellation, Back, and readiness | `scripts/mobile-voice.test.mjs` | Mobile voice regression tests |
+| `VOICE_USAGE_HINT` | Define temporary voice-assistant guidance | `src/app/main/app.component.ts` | Voice guidance text |
+| `VOICE_USAGE_HINT_TIMER` | Hide voice guidance after a short interval | `src/app/main/app.component.ts` | Guidance timing |
+| `MOBILE_VOICE_USAGE_HINT` | Show voice guidance beside the mobile control | `src/app/main/app.component.html` | Mobile voice guidance |
+| `DESKTOP_VOICE_USAGE_HINT` | Show voice guidance in the desktop panel | `src/app/main/app.component.html` | Desktop voice guidance |
+| `VOICE_USAGE_HINT_STYLE` | Style desktop voice guidance | `src/app/main/app.component.css` | Voice guidance appearance |
+| `VOICE_USAGE_HINT_TESTS` | Verify guidance timing and cleanup | `scripts/mobile-voice.test.mjs` | Voice guidance regression tests |
+
+### Chat turn scrolling
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `CHAT_TURN_SCROLL_START/END` | Anchor the latest question while respecting manual scrolling | `src/app/utility/chat-turn-scroll.ts` | Shared scroll behavior |
+| `EXPANDED_CHAT_TURN_SCROLL` | Apply turn anchoring in expanded chat | `src/app/components/chat-page/chat-page.component.ts` | Expanded chat scrolling |
+| `EXPANDED_CHAT_SCROLL_ANCHOR` | Prevent browser scroll anchoring from moving the response | `src/app/components/chat-page/chat-page.component.css` | Expanded chat layout |
+| `EMBEDDED_CHAT_TURN_SCROLL` | Store the embedded scroll controller | `src/app/main/app.component.ts` | Embedded chat scrolling |
+| `EMBEDDED_CHAT_SCROLL_HANDLERS_START/END` | Update and track embedded chat scrolling | `src/app/main/app.component.ts` | Embedded scroll events |
+| `EMBEDDED_CHAT_TURN_VIEW` | Connect the embedded message panel to turn scrolling | `src/app/main/app.component.html` | Embedded chat view |
+| `VOICE_CHAT_TURN_VIEW` | Start each voice transcript at its question | `src/app/main/app.component.html` | Voice chat view |
+| `EMBEDDED_CHAT_SCROLL_ANCHOR` | Prevent browser scroll anchoring from moving the response | `src/app/main/app.component.css` | Embedded chat layout |
+| `EMBEDDED_CHAT_SCROLL_SPACER` | Align short embedded turns | `src/app/main/app.component.css` | Embedded chat layout |
+| `CHAT_TURN_SCROLL_TESTS` | Test turn anchoring and manual scrolling | `scripts/chat-turn-scroll.test.mjs` | Scroll regression tests |
+
 ### Profile-based content security policy
 
 | Marker | Purpose | File | Edit For |

@@ -1,7 +1,7 @@
 // MARKER: COMPONENT_START - Main app component with portfolio, navigation, theme, and AI chat
-import { Component, effect, HostListener, NgZone, OnDestroy, ViewChild } from '@angular/core';
+import { Component, effect, ElementRef, HostListener, NgZone, OnDestroy, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
+import { NavigationEnd, NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { chatAuthenticationPrompt } from '../utility/chat-auth';
 import { WebMcpChat, WebMcpChatError, WebMcpEndpoints } from '../utility/webmcp-chat';
 import { backendUrl } from '../utility/backend-config';
@@ -14,6 +14,7 @@ import { findPortfolioContent, readPortfolioContent } from '../utility/portfolio
 import { OneShotVoiceCapture } from '../utility/speech-recognition';
 import { bundledAsset } from '../utility/bundled-assets';
 import { safeApiError, safeErrorDetail } from '../utility/safe-error';
+import { ChatTurnScroll } from '../utility/chat-turn-scroll';
 
 // MARKER: INTERFACES_SECTION - Data structure definitions for portfolio content
 interface PortfolioItem {
@@ -230,6 +231,8 @@ export class AppComponent implements OnDestroy {
           if (!this.expandChat()) {
             throw new Error(this.chatError || 'Could not open the expanded chat.');
           }
+        } else if (this.isMobileChat) {
+          this.openMobileVoiceSession();
         } else {
           this.chatOpen = true;
         }
@@ -313,6 +316,7 @@ export class AppComponent implements OnDestroy {
     this.routerEvents = this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
         if (event.url.split(/[?#]/)[0] === '/chat') {
+          this.closeMobileVoiceSession(false);
           this.stopEmbeddedVoice();
           this.voiceMode = false;
         }
@@ -321,6 +325,9 @@ export class AppComponent implements OnDestroy {
         this.closeProfileMenu();
         this.hoveredContext = null;
         this.dismissedContext = null;
+      } else if (event instanceof NavigationEnd && this.mobileVoiceOpen &&
+          window.history.state?.mobileVoiceHistoryId !== this.mobileVoiceHistoryId) {
+        this.markMobileVoiceHistory();
       }
     });
   }
@@ -329,6 +336,7 @@ export class AppComponent implements OnDestroy {
   private readonly unregisterPortfolioTools: () => void;
 
   ngOnDestroy(): void {
+    this.closeMobileVoiceSession(false);
     this.stopEmbeddedVoice();
     this.unregisterPortfolioTools();
     this.chatSessionSync?.close();
@@ -422,15 +430,28 @@ export class AppComponent implements OnDestroy {
   protected chatCoordinatorReady = false;
   private chatAcquiring = false;
   private sharedAgentRetryable = false;
+  // MARKER: EMBEDDED_CHAT_TURN_SCROLL - Anchor the latest turn in the embedded conversation
+  private readonly conversationScroll = new ChatTurnScroll();
+  @ViewChild('embeddedMessages') private embeddedMessages?: ElementRef<HTMLDivElement>;
+  @ViewChild('voiceMessages') private voiceMessages?: ElementRef<HTMLDivElement>;
   // MARKER: EMBEDDED_VOICE_STATE - Keep microphone and speech playback local to this window
   protected voiceMode = false;
   protected voiceListening = false;
   protected voiceSpeaking = false;
   protected voiceError = '';
   protected voiceTranscript = '';
+  // MARKER: VOICE_USAGE_HINT - Briefly explain what the embedded voice assistant can do
+  protected readonly voiceUsageHint = 'Use voice to navigate pages or ask questions about Aditya.';
+  protected showVoiceUsageHint = false;
+  private voiceUsageHintTimer: number | undefined;
   private readonly voiceCapture = new OneShotVoiceCapture();
   private voiceUtterance: SpeechSynthesisUtterance | null = null;
   private voiceReplyPending = false;
+  // MARKER: MOBILE_VOICE_STATE - Track the compact voice session and its history entry
+  protected mobileVoiceOpen = false;
+  private mobileVoiceHistoryId = 0;
+  private mobileVoiceLastTap = 0;
+  private mobileVoiceSubmitTimer: number | undefined;
   protected readonly chatMessages: ChatMessage[] = [
     {
       role: 'assistant',
@@ -1329,15 +1350,110 @@ export class AppComponent implements OnDestroy {
     if (!this.chatOpen) {
       this.stopEmbeddedVoice();
       this.voiceMode = false;
+    } else {
+      this.conversationScroll.startTurn();
+      this.updateEmbeddedConversationScroll();
     }
   }
+
+  // MARKER: MOBILE_VOICE_CONTROLS_START - Toggle recording, cancel on double tap, and close on Back
+  protected get isMobileChat(): boolean {
+    return window.matchMedia('(max-width: 800px)').matches;
+  }
+
+  protected onMobileVoiceTap(event: MouseEvent): void {
+    const now = Date.now();
+    if (event.detail !== 0 && this.mobileVoiceLastTap && now - this.mobileVoiceLastTap < 350) {
+      this.closeMobileVoiceSession();
+      return;
+    }
+    this.mobileVoiceLastTap = event.detail === 0 ? 0 : now;
+    if (!this.mobileVoiceOpen) this.openMobileVoiceSession();
+
+    if (this.voiceListening && event.detail !== 0) {
+      this.mobileVoiceSubmitTimer = window.setTimeout(() => {
+        this.mobileVoiceSubmitTimer = undefined;
+        if (this.mobileVoiceOpen && this.voiceListening) this.toggleVoiceListening();
+      }, 350);
+      return;
+    }
+    if (this.chatRequiresSignIn) {
+      this.chatError = 'Sign in to continue the voice conversation.';
+    } else if (this.canRetryAgent) {
+      this.chatError = 'Retry or cancel the previous request before asking again.';
+    } else if (this.chatBusy) {
+      this.chatError = 'Please wait for the current response.';
+    } else if (!this.chatCoordinatorReady || !this.verifiedUser.ready()) {
+      this.chatError = 'Chat is not ready yet. Please try again.';
+    } else {
+      this.chatError = '';
+      this.toggleVoiceListening();
+    }
+  }
+
+  private openMobileVoiceSession(): void {
+    if (this.mobileVoiceOpen) return;
+    this.mobileVoiceOpen = true;
+    this.chatOpen = true;
+    this.voiceMode = true;
+    this.chatError = '';
+    this.voiceError = '';
+    this.mobileVoiceHistoryId = Date.now();
+    this.markMobileVoiceHistory();
+    this.showVoiceHint();
+  }
+
+  private markMobileVoiceHistory(): void {
+    window.history.pushState({ ...window.history.state, mobileVoiceHistoryId: this.mobileVoiceHistoryId }, '');
+  }
+
+  private closeMobileVoiceSession(removeHistory = true): void {
+    if (!this.mobileVoiceOpen) return;
+    this.mobileVoiceOpen = false;
+    this.chatOpen = false;
+    this.voiceMode = false;
+    this.mobileVoiceLastTap = 0;
+    if (this.mobileVoiceSubmitTimer !== undefined) window.clearTimeout(this.mobileVoiceSubmitTimer);
+    this.mobileVoiceSubmitTimer = undefined;
+    this.stopEmbeddedVoice();
+    if (removeHistory && window.history.state?.mobileVoiceHistoryId === this.mobileVoiceHistoryId) {
+      window.history.back();
+    }
+  }
+
+  @HostListener('window:popstate')
+  protected onMobileVoiceBack(): void {
+    this.closeMobileVoiceSession(false);
+  }
+
+  @HostListener('window:keydown.escape')
+  protected onMobileVoiceEscape(): void {
+    this.closeMobileVoiceSession();
+  }
+
+  @HostListener('window:resize')
+  protected onMobileVoiceResize(): void {
+    if (!this.isMobileChat) {
+      this.closeMobileVoiceSession();
+    } else if (this.chatOpen && !this.mobileVoiceOpen) {
+      this.toggleChat();
+    }
+  }
+  // MARKER: MOBILE_VOICE_CONTROLS_END
 
   // MARKER: EMBEDDED_VOICE_CONTROLS_START - Tap once to listen and send the completed command
   protected toggleVoiceMode(): void {
     this.voiceMode = !this.voiceMode;
     this.voiceError = '';
     this.voiceTranscript = '';
-    if (!this.voiceMode) this.stopEmbeddedVoice();
+    if (!this.voiceMode) {
+      this.stopEmbeddedVoice();
+      this.conversationScroll.startTurn();
+      this.updateEmbeddedConversationScroll();
+    } else {
+      this.resetVoiceConversationScroll();
+      this.showVoiceHint();
+    }
   }
 
   protected toggleVoiceListening(): void {
@@ -1353,6 +1469,7 @@ export class AppComponent implements OnDestroy {
       return;
     }
     if (this.chatBusy || this.chatRequiresSignIn || this.canRetryAgent || !this.chatCoordinatorReady || !this.verifiedUser.ready()) return;
+    this.showVoiceHint();
     this.stopVoicePlayback();
     this.voiceError = '';
     this.voiceTranscript = '';
@@ -1384,15 +1501,30 @@ export class AppComponent implements OnDestroy {
   }
 
   private stopEmbeddedVoice(): void {
+    if (this.voiceUsageHintTimer !== undefined) window.clearTimeout(this.voiceUsageHintTimer);
+    this.voiceUsageHintTimer = undefined;
+    this.showVoiceUsageHint = false;
     this.voiceCapture.cancel();
     this.voiceListening = false;
     this.voiceReplyPending = false;
     this.stopVoicePlayback();
   }
 
+  // MARKER: VOICE_USAGE_HINT_TIMER - Hide the guidance after a short interval
+  private showVoiceHint(): void {
+    if (this.voiceUsageHintTimer !== undefined) window.clearTimeout(this.voiceUsageHintTimer);
+    this.showVoiceUsageHint = true;
+    this.voiceUsageHintTimer = window.setTimeout(() => {
+      this.showVoiceUsageHint = false;
+      this.voiceUsageHintTimer = undefined;
+    }, 6000);
+  }
+
   private speakVoiceAnswer(answer: string): void {
     if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
-      this.voiceError = 'Spoken responses are not supported in this browser. You can read the answer below.';
+      this.voiceError = this.mobileVoiceOpen
+        ? 'Spoken responses are not supported in this browser. Open the full chat to read answers.'
+        : 'Spoken responses are not supported in this browser. You can read the answer below.';
       return;
     }
     this.stopVoicePlayback();
@@ -1409,7 +1541,9 @@ export class AppComponent implements OnDestroy {
       if (this.voiceUtterance === utterance) {
         this.voiceUtterance = null;
         this.voiceSpeaking = false;
-        this.voiceError = 'Could not play the spoken response. You can read the answer below.';
+        this.voiceError = this.mobileVoiceOpen
+          ? 'Could not play the spoken response. Open the full chat to read the answer.'
+          : 'Could not play the spoken response. You can read the answer below.';
       }
     });
     try {
@@ -1417,7 +1551,9 @@ export class AppComponent implements OnDestroy {
     } catch (error) {
       this.voiceUtterance = null;
       this.voiceSpeaking = false;
-      this.voiceError = 'Could not play the spoken response. You can read the answer below.';
+      this.voiceError = this.mobileVoiceOpen
+        ? 'Could not play the spoken response. Open the full chat to read the answer.'
+        : 'Could not play the spoken response. You can read the answer below.';
       console.error('Could not play the spoken response.', safeErrorDetail(error));
     }
   }
@@ -1455,11 +1591,18 @@ export class AppComponent implements OnDestroy {
   }
 
   private applyChatSessionState(state: ChatSessionState): void {
+    const previousQuestions = this.chatMessages.filter(message => message.role === 'user').length;
+    const nextQuestions = state.messages.filter(message => message.role === 'user').length;
+    if (nextQuestions > previousQuestions) {
+      this.conversationScroll.startTurn();
+      this.resetVoiceConversationScroll();
+    }
     this.chatMessages.splice(1, this.chatMessages.length - 1, ...state.messages);
     this.chatInput = state.draft;
     this.conversationSummary = state.conversationSummary;
     this.lastRelevantConversation = state.lastRelevantConversation;
     this.chatRequiresSignIn = state.requiresSignIn;
+    this.updateEmbeddedConversationScroll();
   }
 
   // MARKER: EMBEDDED_CHAT_SYNC_START - Join the embedded group and serialize turns across tabs
@@ -1545,6 +1688,32 @@ export class AppComponent implements OnDestroy {
     this.chatSessionSync?.publish(this.getChatSessionState());
   }
 
+  // MARKER: EMBEDDED_CHAT_SCROLL_HANDLERS_START - Follow new turns while respecting manual scrolling
+  protected onEmbeddedConversationScroll(): void {
+    const container = this.embeddedMessages?.nativeElement;
+    if (container) this.conversationScroll.onScroll(container, '.chat-message-user');
+  }
+
+  @HostListener('window:resize')
+  protected onEmbeddedConversationResize(): void {
+    this.updateEmbeddedConversationScroll();
+  }
+
+  private updateEmbeddedConversationScroll(): void {
+    setTimeout(() => {
+      const container = this.embeddedMessages?.nativeElement;
+      if (container) this.conversationScroll.update(container, '.chat-message-user', '.chat-message');
+    }, 0);
+  }
+
+  private resetVoiceConversationScroll(): void {
+    setTimeout(() => {
+      const container = this.voiceMessages?.nativeElement;
+      if (container) container.scrollTop = 0;
+    }, 0);
+  }
+  // MARKER: EMBEDDED_CHAT_SCROLL_HANDLERS_END
+
   // MARKER: AGENT_WINDOW_CLOSURE - Release the embedded turn when this document leaves
   @HostListener('window:pagehide')
   protected releaseChatOnPageHide(): void {
@@ -1564,6 +1733,11 @@ export class AppComponent implements OnDestroy {
   @HostListener('window:open-ai-project', ['$event'])
   protected openProjectAssistant(event: Event): void {
     const prompt = (event as CustomEvent<{ prompt: string }>).detail.prompt;
+    // MARKER: MOBILE_PROJECT_CHAT - Keep project prompts available without opening a mobile panel
+    if (this.isMobileChat) {
+      void this.router.navigate(['/chat'], { queryParams: { prompt } });
+      return;
+    }
     this.chatOpen = true;
     this.chatInput = prompt;
     this.chatError = '';
@@ -1648,6 +1822,9 @@ export class AppComponent implements OnDestroy {
     this.pendingAssistantIndex = this.chatMessages.length;
     this.chatMessages.push(assistantMessage);
     this.publishChatSessionState();
+    this.conversationScroll.startTurn();
+    this.updateEmbeddedConversationScroll();
+    this.resetVoiceConversationScroll();
 
     try {
       this.completeAgentAnswer(await agent.start(content));
@@ -1720,6 +1897,7 @@ export class AppComponent implements OnDestroy {
       throw new Error('The chat conversation changed while the response was being processed.');
     }
     message.content = answer;
+    this.updateEmbeddedConversationScroll();
     const question = this.chatMessages[this.pendingAssistantIndex - 1]?.content ?? '';
     this.conversationSummary = [this.conversationSummary, this.lastRelevantConversation].filter(Boolean).join('\n');
     this.lastRelevantConversation = `User: ${question}\nAssistant: ${answer}`;

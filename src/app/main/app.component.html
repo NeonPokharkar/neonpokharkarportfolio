@@ -410,12 +410,47 @@
 <!-- MARKER: CHAT_LAUNCHER_BUTTON - Button to open/close AI assistant chat panel -->
 @if (!isChatRoute) {
 <!-- MARKER: VOICE_MODE_LAUNCHER - Switch the open assistant between voice and text -->
-<button class="chat-launcher" type="button" (click)="chatOpen ? toggleVoiceMode() : toggleChat()" [attr.aria-expanded]="chatOpen" [attr.aria-pressed]="chatOpen ? voiceMode : null" aria-controls="ai-chat">
+<button class="chat-launcher desktop-chat-launcher" type="button" (click)="chatOpen ? toggleVoiceMode() : toggleChat()" [attr.aria-expanded]="chatOpen" [attr.aria-pressed]="chatOpen ? voiceMode : null" aria-controls="ai-chat">
   <span class="chat-launcher-icon" aria-hidden="true">✦</span>
   <span>{{ chatOpen ? (voiceMode ? 'Back to text' : 'Voice mode') : 'Ask my AI about me' }}</span>
 </button>
 
-@if (chatOpen) {
+<!-- MARKER: MOBILE_VOICE_LAUNCHER_START - Audio-only mobile chat with accessible status and recovery -->
+<button class="chat-launcher mobile-voice-launcher" type="button" (click)="onMobileVoiceTap($event)"
+  [class.mobile-voice-listening]="voiceListening" [class.mobile-voice-speaking]="voiceSpeaking" [class.mobile-voice-busy]="mobileVoiceOpen && chatBusy"
+  [attr.aria-label]="voiceListening ? 'Listening. Tap to send; double tap to close.' : (chatBusy && mobileVoiceOpen ? 'Thinking. Double tap to close.' : (mobileVoiceOpen ? 'Tap to speak; double tap to close.' : 'Start voice chat'))"
+  [attr.aria-pressed]="voiceListening" aria-describedby="mobile-voice-instructions">
+  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <rect x="9" y="3" width="6" height="12" rx="3"></rect>
+    <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"></path>
+  </svg>
+</button>
+<span id="mobile-voice-instructions" class="mobile-voice-sr-only">Tap to start or send. Double tap, press Escape, or use Back to close. Speech recognition may send audio to your browser's provider.</span>
+@if (mobileVoiceOpen) {
+  <span class="mobile-voice-sr-only" role="status">{{ voiceListening ? 'Listening' : (chatBusy ? 'Thinking' : (voiceSpeaking ? 'Speaking' : 'Ready to speak')) }}</span>
+  @if (voiceError || chatError || chatRequiresSignIn || canRetryAgent) {
+    <div class="mobile-voice-notice" role="alert">
+      <span>{{ voiceError || chatError || (chatRequiresSignIn ? chatAuthenticationMessage : 'Retry or cancel the previous request.') }}</span>
+      @if (chatRequiresSignIn) {
+        <button type="button" (click)="openChatSignIn()">Sign in</button>
+      }
+      @if (canRetryAgent) {
+        <button type="button" (click)="retryAgent()" [disabled]="chatBusy">Retry</button>
+        <button type="button" (click)="cancelAgent()" [disabled]="chatBusy">Cancel</button>
+      }
+      @if (voiceError) {
+        <a routerLink="/chat">Open full chat</a>
+      }
+      <button type="button" (click)="voiceError = ''; chatError = ''" aria-label="Dismiss message">×</button>
+    </div>
+  } @else if (showVoiceUsageHint) {
+    <!-- MARKER: MOBILE_VOICE_USAGE_HINT - Brief guidance without covering the voice control -->
+    <div class="mobile-voice-notice" role="status">{{ voiceUsageHint }}</div>
+  }
+}
+<!-- MARKER: MOBILE_VOICE_LAUNCHER_END -->
+
+@if (chatOpen && !mobileVoiceOpen) {
   <!-- MARKER: CHAT_PANEL - AI assistant sidebar with messages and input form -->
   <aside class="chat-panel" id="ai-chat" aria-label="AI portfolio assistant">
     <div class="chat-header">
@@ -443,10 +478,15 @@
           </svg>
         </button>
         <p class="voice-status" role="status">{{ voiceListening ? 'Listening... tap to finish' : (chatBusy ? 'Thinking...' : (voiceSpeaking ? 'Speaking...' : 'Tap to speak')) }}</p>
+        @if (showVoiceUsageHint && !voiceError && !chatError) {
+          <!-- MARKER: DESKTOP_VOICE_USAGE_HINT - Explain navigation and questions in voice mode -->
+          <p class="voice-usage-hint" role="status">{{ voiceUsageHint }}</p>
+        }
         @if (voiceTranscript) {
           <p class="voice-transcript"><strong>Heard:</strong> {{ voiceTranscript }}</p>
         }
-        <div class="voice-messages" aria-live="polite">
+        <!-- MARKER: VOICE_CHAT_TURN_VIEW - Reset the transcript to the start of each turn -->
+        <div #voiceMessages class="voice-messages" aria-live="polite">
           @for (message of chatMessages.slice(-2); track $index) {
             @if (message.content.trim()) {
               <p><strong>{{ message.role === 'user' ? 'You' : 'AI' }}:</strong> {{ message.content }}</p>
@@ -456,7 +496,8 @@
         <p class="voice-privacy">Speech recognition may send audio to your browser's provider. Commands send automatically.</p>
       </div>
     } @else {
-    <div class="chat-messages" aria-live="polite">
+    <!-- MARKER: EMBEDDED_CHAT_TURN_VIEW - Anchor the latest question and answer -->
+    <div #embeddedMessages class="chat-messages" (scroll)="onEmbeddedConversationScroll()" aria-live="polite">
       @for (message of chatMessages; track $index) {
         <div class="chat-message" [class.chat-message-user]="message.role === 'user'">
           <span class="chat-role">{{ message.role === 'user' ? 'You' : 'AI' }}</span>
@@ -471,6 +512,7 @@
           }
         </div>
       }
+      <div class="chat-scroll-spacer" aria-hidden="true"></div>
     </div>
     }
     <!-- MARKER: EMBEDDED_VOICE_VIEW_END -->

@@ -11,6 +11,7 @@ import { backendUrl } from '../../utility/backend-config';
 import { BrowserSpeechRecognition, getSpeechRecognition, speechRecognitionError } from '../../utility/speech-recognition';
 import { bundledAsset } from '../../utility/bundled-assets';
 import { safeApiError, safeErrorDetail } from '../../utility/safe-error';
+import { ChatTurnScroll } from '../../utility/chat-turn-scroll';
 
 const chatMarkdown = new Marked({
   gfm: true,
@@ -82,7 +83,8 @@ export class ChatPageComponent implements OnInit, OnDestroy {
   private conversationSummary = '';
   private lastRelevantConversation = '';
   private recognition: BrowserSpeechRecognition | null = null;
-  private followConversation = true;
+  // MARKER: EXPANDED_CHAT_TURN_SCROLL - Anchor new turns without interrupting manual scrolling
+  private readonly conversationScroll = new ChatTurnScroll();
   private promptSubscription?: Subscription;
   private initialPromptHandled = false;
   private destroyed = false;
@@ -196,6 +198,9 @@ export class ChatPageComponent implements OnInit, OnDestroy {
   }
 
   private applyChatSessionState(state: ChatSessionState): void {
+    const previousQuestions = this.chatMessages.filter(message => message.role === 'user').length;
+    const nextQuestions = state.messages.filter(message => message.role === 'user').length;
+    if (nextQuestions > previousQuestions) this.conversationScroll.startTurn();
     this.chatMessages.splice(1, this.chatMessages.length - 1, ...state.messages);
     this.chatInput = state.draft;
     this.conversationSummary = state.conversationSummary;
@@ -398,7 +403,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
     this.publishChatSessionState();
 
     this.hasNewTurn = true;
-    this.followConversation = true;
+    this.conversationScroll.startTurn();
     this.updateConversationScroll();
 
     try {
@@ -487,7 +492,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
   protected onConversationScroll(): void {
     const container = this.messagesContainer?.nativeElement;
     if (container) {
-      this.followConversation = container.scrollHeight - container.scrollTop - container.clientHeight <= 48;
+      this.conversationScroll.onScroll(container, '.chat-message-expanded-user');
     }
   }
 
@@ -501,19 +506,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
   private updateConversationScroll(): void {
     setTimeout(() => {
       const container = this.messagesContainer?.nativeElement;
-      const spacer = container?.querySelector<HTMLElement>('.chat-scroll-spacer');
-      const messages = container?.querySelectorAll<HTMLElement>('.chat-message-expanded');
-      const questions = container?.querySelectorAll<HTMLElement>('.chat-message-expanded-user');
-      if (!container || !spacer || !messages?.length || !questions?.length) return;
-
-      const lastMessage = messages[messages.length - 1];
-      const lastQuestion = questions[questions.length - 1];
-      const turnHeight = lastMessage.getBoundingClientRect().bottom - lastQuestion.getBoundingClientRect().top;
-      const bottomPadding = parseFloat(getComputedStyle(container).paddingBottom);
-      spacer.style.height = `${Math.max(0, container.clientHeight - 48 - turnHeight - bottomPadding)}px`;
-      if (this.followConversation) {
-        container.scrollTop = container.scrollHeight;
-      }
+      if (container) this.conversationScroll.update(container, '.chat-message-expanded-user', '.chat-message-expanded');
     }, 0);
   }
 

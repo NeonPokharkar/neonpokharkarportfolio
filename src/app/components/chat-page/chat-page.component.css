@@ -219,6 +219,8 @@
 }
 
 .chat-messages-expanded {
+  /* MARKER: EXPANDED_CHAT_SCROLL_ANCHOR - Prevent browser anchoring from moving a new response */
+  overflow-anchor: none;
   flex: 1;
   min-height: 0;
   overflow-y: auto;

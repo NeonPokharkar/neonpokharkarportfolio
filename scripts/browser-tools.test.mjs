@@ -83,14 +83,20 @@ test('registry works without WebMCP and rejects missing required arguments', asy
 test('public content search is case-insensitive, bounded, and rejects invalid data', async () => {
   const entries = Array.from({ length: 12 }, (_, index) => ({ title: `Angular ${index}` }));
   const { findPortfolioContent, readPortfolioContent } = load('../src/app/portfolio-tool-content.ts', {
-    fetch: async () => ({ ok: true, json: async () => ({ projects: entries }) })
+    require: name => {
+      assert.equal(name, './bundled-assets');
+      return { bundledAsset: () => ({ projects: entries }) };
+    }
   });
   assert.equal((await readPortfolioContent('projects')).length, 12);
   assert.equal(findPortfolioContent(entries, 'ANGULAR').length, 10);
   assert.throws(() => findPortfolioContent(entries, ' '), /must not be empty/);
 
   const invalid = load('../src/app/portfolio-tool-content.ts', {
-    fetch: async () => ({ ok: true, json: async () => ({ projects: 'invalid' }) })
+    require: name => {
+      assert.equal(name, './bundled-assets');
+      return { bundledAsset: () => ({ projects: 'invalid' }) };
+    }
   });
   await assert.rejects(invalid.readPortfolioContent('projects'), /Invalid projects entries/);
 });

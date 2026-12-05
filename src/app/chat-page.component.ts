@@ -9,6 +9,7 @@ import { readIntelliChatFinalAnswer } from './intelli-chat-stream';
 import { VerifiedUserService } from './verified-user.service';
 import { backendUrl } from './backend-config';
 import { BrowserSpeechRecognition, getSpeechRecognition, speechRecognitionError } from './speech-recognition';
+import { bundledAsset } from './bundled-assets';
 
 const chatMarkdown = new Marked({
   gfm: true,
@@ -137,11 +138,8 @@ export class ChatPageComponent implements OnInit, OnDestroy {
 
   private async loadWelcomeContent(): Promise<void> {
     try {
-      const response = await fetch('assets/chat/welcome.json');
-      if (!response.ok) {
-        throw new Error(`Welcome content returned HTTP ${response.status}.`);
-      }
-      const content: unknown = await response.json();
+      // MARKER: EXPANDED_CHAT_BUNDLED_CONTENT_START - Use build-time welcome and profile data
+      const content = bundledAsset('assets/chat/welcome.json');
       if (!isWelcomeContent(content)) {
         throw new Error('Welcome content has an invalid format.');
       }
@@ -312,12 +310,9 @@ export class ChatPageComponent implements OnInit, OnDestroy {
 
   private async loadProfile(): Promise<void> {
     try {
-      const response = await fetch('assets/profile/profile.json');
-      if (!response.ok) {
-        return;
-      }
       // MARKER: EXPANDED_CHAT_BACKEND - Resolve the configured legacy chat endpoint
-      const profile: unknown = await response.json();
+      const profile = bundledAsset('assets/profile/profile.json');
+      // MARKER: EXPANDED_CHAT_BUNDLED_CONTENT_END
       this.intelliChatEndpoint = backendUrl(profile, 'intelliChat').href;
     } catch {
       this.chatError = 'Failed to load profile configuration.';

@@ -12,6 +12,7 @@ import { BrowserTools } from './browser-tools';
 import { registerPortfolioTools } from './portfolio-browser-tools';
 import { findPortfolioContent, readPortfolioContent } from './portfolio-tool-content';
 import { OneShotVoiceCapture } from './speech-recognition';
+import { bundledAsset } from './bundled-assets';
 
 // MARKER: INTERFACES_SECTION - Data structure definitions for portfolio content
 interface PortfolioItem {
@@ -463,19 +464,10 @@ export class AppComponent implements OnDestroy {
   // MARKER: DATA_LOADING_SECTION_START - Fetch JSON files for projects, experience, education
   private async loadHomeData(): Promise<void> {
     try {
-      const [projectsResponse, experienceResponse, educationResponse] = await Promise.all([
-        fetch('assets/projects/projects.json'),
-        fetch('assets/experience/experience.json'),
-        fetch('assets/education/education.json')
-      ]);
-
-      if (!projectsResponse.ok || !experienceResponse.ok || !educationResponse.ok) {
-        return;
-      }
-
-      const projectsData = await projectsResponse.json() as { projects: ProjectManifestEntry[] };
-      const experienceData = await experienceResponse.json() as ExperienceManifest;
-      const educationData = await educationResponse.json() as { education: EducationManifestEntry[] };
+      // MARKER: HOME_BUNDLED_CONTENT - Load portfolio manifests from the application bundle
+      const projectsData = bundledAsset('assets/projects/projects.json') as { projects: ProjectManifestEntry[] };
+      const experienceData = bundledAsset('assets/experience/experience.json') as ExperienceManifest;
+      const educationData = bundledAsset('assets/education/education.json') as { education: EducationManifestEntry[] };
 
       this.projects = projectsData.projects.map((project, index) => ({
         number: String(index + 1).padStart(2, '0'),
@@ -497,8 +489,8 @@ export class AppComponent implements OnDestroy {
         role: entry.title,
         company: `${entry.detail} ${entry.metric ?? ''}`.trim()
       }));
-    } catch {
-      // The home sections remain empty if their shared content manifests cannot be loaded.
+    } catch (error) {
+      console.error('Could not load bundled home content.', error);
     }
 
   }
@@ -506,11 +498,8 @@ export class AppComponent implements OnDestroy {
   // MARKER: PROFILE_LOADING - Fetch profile.json with contact info, skills, availability
   private async loadProfile(): Promise<void> {
     try {
-      const response = await fetch('assets/profile/profile.json');
-      if (!response.ok) {
-        return;
-      }
-      const profile = await response.json() as ProfileManifest;
+      // MARKER: PROFILE_BUNDLED_CONTENT - Use the profile embedded during the build
+      const profile = bundledAsset('assets/profile/profile.json') as ProfileManifest;
       this.resumePath = profile.resumePath;
       this.copyrightYear = profile.copyrightYear;
       this.email = profile.email;
@@ -561,11 +550,7 @@ export class AppComponent implements OnDestroy {
     try {
       let profile = this.apiProfile;
       if (!profile) {
-        const profileResponse = await fetch('assets/profile/profile.json');
-        if (!profileResponse.ok) {
-          throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
-        }
-        profile = await profileResponse.json();
+        profile = bundledAsset('assets/profile/profile.json');
       }
 
       const response = await fetch(backendUrl(profile, 'resumeGenerate'), {
@@ -621,19 +606,10 @@ export class AppComponent implements OnDestroy {
     this.resumeError = '';
 
     try {
-      const [profileResponse, experienceResponse, educationResponse] = await Promise.all([
-        fetch('assets/profile/profile.json'),
-        fetch('assets/experience/experience.json'),
-        fetch('assets/education/education.json')
-      ]);
-
-      if (!profileResponse.ok || !experienceResponse.ok || !educationResponse.ok) {
-        throw new Error('One or more resume data files could not be loaded.');
-      }
-
-      const profile = await profileResponse.json() as ResumeManifest;
-      const experience = await experienceResponse.json() as ExperienceManifest;
-      const education = await educationResponse.json() as { education: EducationManifestEntry[] };
+      // MARKER: RESUME_BUNDLED_CONTENT - Generate resumes from the bundled manifests
+      const profile = bundledAsset('assets/profile/profile.json') as ResumeManifest;
+      const experience = bundledAsset('assets/experience/experience.json') as ExperienceManifest;
+      const education = bundledAsset('assets/education/education.json') as { education: EducationManifestEntry[] };
       const resumeProfile = { ...profile, phone: includePhone ? profile.phone : '' };
       const resumeBlob = await this.generateResumePdf(resumeProfile, experience.experience, education.education);
       this.resumeDownloadUrl = URL.createObjectURL(resumeBlob);
@@ -1090,11 +1066,8 @@ export class AppComponent implements OnDestroy {
 
   private async loadContextQuestions(): Promise<ContextQuestions | null> {
     try {
-      const response = await fetch('assets/context-questions.json');
-      if (!response.ok) {
-        throw new Error(`Question manifest request failed (${response.status}).`);
-      }
-      const data: unknown = await response.json();
+      // MARKER: QUESTIONS_BUNDLED_CONTENT - Validate the questions embedded in the build
+      const data = bundledAsset('assets/context-questions.json');
       if (!data || typeof data !== 'object') {
         throw new Error('Question manifest must be an object.');
       }

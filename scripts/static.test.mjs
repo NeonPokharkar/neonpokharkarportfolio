@@ -221,9 +221,11 @@ test('production stylesheets do not depend on inline event handlers', async () =
   }
 });
 
-test('verification prompts revalidate cached data', async () => {
+// MARKER: BUNDLED_VERIFICATION_TEST - Verify prompts come from the build instead of a runtime request
+test('verification prompts use bundled data', async () => {
   const routes = await read('src/app/app.routes.ts');
-  assert.match(routes, /fetch\('assets\/verification\/prompts\.json',\s*\{\s*cache:\s*'no-cache'\s*\}\)/);
+  assert.match(routes, /bundledAsset\('assets\/verification\/prompts\.json'\)/);
+  assert.doesNotMatch(routes, /fetch\('assets\/verification\/prompts\.json'/);
 });
 
 test('production document restricts script sources and enforces Trusted Types', async () => {

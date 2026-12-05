@@ -56,6 +56,25 @@ Every important section in your code has a **marker comment**:
 
 ## 📍 All Markers by File
 
+### Bundled JSON data
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `BUNDLED_JSON_ASSETS_START/END` | Embed and clone static JSON manifests | `src/app/bundled-assets.ts` | Adding a JSON asset |
+| `HOME_BUNDLED_CONTENT` | Load bundled home manifests | `src/app/app.component.ts` | Home data |
+| `PROFILE_BUNDLED_CONTENT` | Load bundled profile data | `src/app/app.component.ts` | Profile data |
+| `RESUME_BUNDLED_CONTENT` | Use bundled resume data | `src/app/app.component.ts` | Resume data |
+| `QUESTIONS_BUNDLED_CONTENT` | Validate bundled context questions | `src/app/app.component.ts` | Context questions |
+| `ROUTE_BUNDLED_CONTENT_START/END` | Load static route data and API configuration | `src/app/app.routes.ts` | Route data |
+| `AUTH_BUNDLED_CONFIG_START/END` | Load bundled authentication configuration | `src/app/verified-user.service.ts` | Authentication |
+| `ESSAY_BUNDLED_CONFIG` | Load bundled essay API configuration | `src/app/essay-editor.component.ts` | Essay ingestion |
+| `SHAYARI_BUNDLED_CONFIG` | Load bundled shayari API configuration | `src/app/shayari-editor.component.ts` | Shayari ingestion |
+| `EXPANDED_CHAT_BUNDLED_CONTENT_START/END` | Load bundled chat welcome and profile | `src/app/chat-page.component.ts` | Expanded chat |
+| `LEGAL_BUNDLED_CONTENT` | Load bundled legal documents | `src/app/legal-page.component.ts` | Legal pages |
+| `TOOL_BUNDLED_CONTENT` | Search bundled portfolio content | `src/app/portfolio-tool-content.ts` | Browser tools |
+| `BUNDLED_JSON_TESTS` | Verify all manifests and isolated copies | `scripts/bundled-assets.test.mjs` | JSON bundling tests |
+| `BUNDLED_VERIFICATION_TEST` | Verify prompt data is not fetched at runtime | `scripts/static.test.mjs` | Verification prompt bundling |
+
 ### Embedded voice mode
 
 | Marker | Purpose | File | Edit For |

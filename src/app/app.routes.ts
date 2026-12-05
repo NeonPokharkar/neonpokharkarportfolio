@@ -11,6 +11,7 @@ import type { EssayEditorComponent, EssayEditorRecord, EssayEditorSavedEvent } f
 import { ShayariEditorComponent } from './shayari-editor.component';
 import { BrowserTools, stringArgument } from './browser-tools';
 import { backendUrl } from './backend-config';
+import { bundledAsset } from './bundled-assets';
 
 interface PageContent {
   eyebrow: string;
@@ -270,13 +271,8 @@ export class InvestContactComponent implements OnDestroy {
 
   private async loadContactConfig(): Promise<void> {
     try {
-      const response = await fetch('assets/contact/contact.json');
-      if (!response.ok) {
-        this.loadError = 'The contact form could not be loaded right now.';
-        return;
-      }
-
-      this.manifest = await response.json() as ContactManifest;
+      // MARKER: ROUTE_BUNDLED_CONTENT_START - Resolve static page data from the build
+      this.manifest = bundledAsset('assets/contact/contact.json') as ContactManifest;
     } catch {
       this.loadError = 'The contact form could not be loaded right now.';
     }
@@ -625,13 +621,7 @@ export class ProjectListComponent implements AfterViewInit, OnDestroy {
 
   private async loadProjects(): Promise<void> {
     try {
-      const response = await fetch('assets/projects/projects.json', { signal: this.mediaAbort.signal });
-      if (!response.ok) {
-        this.loadError = 'Projects could not be loaded right now.';
-        return;
-      }
-
-      const manifest = await response.json() as ProjectManifest;
+      const manifest = bundledAsset('assets/projects/projects.json') as ProjectManifest;
       this.gifPhotos = Array.from(new Set(
         manifest.projects.flatMap(project => project.photos ?? []).filter(photo => this.isGif(photo))
       ));
@@ -961,13 +951,7 @@ export class HobbyListComponent implements OnDestroy {
 
   private async loadHobbies(): Promise<void> {
     try {
-      const response = await fetch('assets/hobbies/hobbies.json');
-      if (!response.ok) {
-        this.loadError = 'Hobbies could not be loaded right now.';
-        return;
-      }
-
-      const manifest = await response.json() as HobbyManifest;
+      const manifest = bundledAsset('assets/hobbies/hobbies.json') as HobbyManifest;
       this.hobbies = manifest.hobbies;
     } catch {
       this.loadError = 'Hobbies could not be loaded right now.';
@@ -1167,11 +1151,7 @@ export class VerificationDialogComponent implements OnInit, AfterViewInit, OnDes
   protected async loadPrompt(): Promise<void> {
     this.promptError = '';
     try {
-      const response = await fetch('assets/verification/prompts.json', { cache: 'no-cache' });
-      if (!response.ok) {
-        throw new Error(`Verification prompts returned HTTP ${response.status}.`);
-      }
-      const data: unknown = await response.json();
+      const data = bundledAsset('assets/verification/prompts.json');
       if (!data || typeof data !== 'object' || !(this.context in data)) {
         throw new Error(`Missing verification prompt: ${this.context}.`);
       }
@@ -1271,12 +1251,8 @@ export class VerificationDialogComponent implements OnInit, AfterViewInit, OnDes
       const controller = new AbortController();
       const timer = window.setTimeout(() => controller.abort(), 15000);
       try {
-        const profileResponse = await fetch('assets/profile/profile.json', { signal: controller.signal });
-        if (!profileResponse.ok) {
-          throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
-        }
         // MARKER: ROUTE_BACKEND_CONFIG_START - Resolve route APIs from the profile configuration
-        const profile: unknown = await profileResponse.json();
+        const profile = bundledAsset('assets/profile/profile.json');
         const endpoint = backendUrl(profile, 'googleVerify');
         const response = await fetch(endpoint, {
           method: 'POST',
@@ -1630,11 +1606,7 @@ export class ShayariComponent implements AfterViewInit, OnDestroy {
     this.loadingShayari = true;
     this.loadError = '';
     try {
-      const profileResponse = await fetch('assets/profile/profile.json', { signal: controller.signal });
-      if (!profileResponse.ok) {
-        throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
-      }
-      const profile: unknown = await profileResponse.json();
+      const profile = bundledAsset('assets/profile/profile.json');
       const endpoint = backendUrl(profile, 'shayari');
       endpoint.searchParams.set('start_date', '0001-01-01');
       endpoint.searchParams.set('end_date', '9999-12-31');
@@ -1889,11 +1861,7 @@ export class EssayListComponent implements OnDestroy {
 
   private async loadEssays(): Promise<void> {
     try {
-      const response = await fetch('assets/essays/essays.json');
-      if (!response.ok) {
-        throw new Error(`Essay index returned HTTP ${response.status}.`);
-      }
-      const manifest: unknown = await response.json();
+      const manifest = bundledAsset('assets/essays/essays.json');
       if (!manifest || typeof manifest !== 'object' || !('essays' in manifest) ||
           !Array.isArray(manifest.essays) || !manifest.essays.every(isEssayIndexItem)) {
         throw new Error('Essay index has an invalid shape.');
@@ -1915,11 +1883,7 @@ export class EssayListComponent implements OnDestroy {
     this.listToken = token;
     this.authLoadError = '';
     try {
-      const profileResponse = await fetch('assets/profile/profile.json', { signal: controller.signal });
-      if (!profileResponse.ok) {
-        throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
-      }
-      const profile: unknown = await profileResponse.json();
+      const profile = bundledAsset('assets/profile/profile.json');
       const response = await fetch(backendUrl(profile, 'essaysList'), {
         cache: 'no-store',
         headers: { Authorization: `Bearer ${token}` },
@@ -2247,11 +2211,7 @@ export class EssayPageComponent implements OnDestroy {
         return;
       }
 
-      const profileResponse = await fetch('assets/profile/profile.json', { signal: controller.signal });
-      if (!profileResponse.ok) {
-        throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
-      }
-      const profile: unknown = await profileResponse.json();
+      const profile = bundledAsset('assets/profile/profile.json');
       const endpoint = backendUrl(profile, 'essays');
       endpoint.searchParams.set('slug', this.slug);
       const response = await fetch(endpoint, {
@@ -2834,13 +2794,7 @@ export class DummyPageComponent {
 
   private async loadLinks(source: string): Promise<void> {
     try {
-      const response = await fetch(source);
-      if (!response.ok) {
-        this.linksLoadError = 'Links could not be loaded right now.';
-        return;
-      }
-
-      const manifest = await response.json() as LinksManifest;
+      const manifest = bundledAsset(source) as LinksManifest;
       this.links = manifest.links;
     } catch {
       this.linksLoadError = 'Links could not be loaded right now.';
@@ -2849,40 +2803,25 @@ export class DummyPageComponent {
 
   private async loadCards(source: string): Promise<void> {
     try {
-      const response = await fetch(source);
-      if (!response.ok) {
-        return;
-      }
-
-      const manifest = await response.json() as CardsManifest;
+      const manifest = bundledAsset(source) as CardsManifest;
       this.pageCards = manifest.cards;
-    } catch {
-      // Keep the route's configured cards when the optional manifest is unavailable.
+    } catch (error) {
+      console.error('Could not load bundled page cards.', error);
     }
   }
 
   private async loadProfile(source: string): Promise<void> {
     try {
-      const response = await fetch(source);
-      if (!response.ok) {
-        return;
-      }
-
-      this.profile = await response.json() as ProfileManifest;
-    } catch {
+      this.profile = bundledAsset(source) as ProfileManifest;
+    } catch (error) {
+      console.error('Could not load bundled profile.', error);
       this.profile = null;
     }
   }
 
   private async loadExperience(source: string): Promise<void> {
     try {
-      const response = await fetch(source);
-      if (!response.ok) {
-        this.experienceLoadError = 'Experience details could not be loaded right now.';
-        return;
-      }
-
-      const manifest = await response.json() as ExperienceManifest;
+      const manifest = bundledAsset(source) as ExperienceManifest;
       this.experience = manifest.experience;
     } catch {
       this.experienceLoadError = 'Experience details could not be loaded right now.';
@@ -2967,13 +2906,8 @@ export class DummyPageComponent {
 
   private async loadEducation(source: string): Promise<void> {
     try {
-      const response = await fetch(source);
-      if (!response.ok) {
-        this.educationLoadError = 'Education details could not be loaded right now.';
-        return;
-      }
-
-      const manifest = await response.json() as EducationManifest;
+      const manifest = bundledAsset(source) as EducationManifest;
+      // MARKER: ROUTE_BUNDLED_CONTENT_END
       this.education = manifest.education;
     } catch {
       this.educationLoadError = 'Education details could not be loaded right now.';

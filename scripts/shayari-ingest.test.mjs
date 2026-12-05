@@ -52,11 +52,6 @@ function createEditor() {
     exports, URL, AbortController, Date: ClockDate, console: { error() {} },
     setTimeout: () => 1, clearTimeout() {}, setInterval: () => 1, clearInterval() {},
     fetch: async (url, options) => {
-      if (typeof url === 'string') {
-        return { ok: true, json: async () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
-          shayariIngestOtp: '/ingest/shayari/otp', shayariIngest: '/ingest/shayari'
-        } }) };
-      }
       requests.push({ url: String(url), ...options });
       const response = responses.shift();
       if (!response) {
@@ -81,6 +76,9 @@ function createEditor() {
       if (name === '@angular/forms') return { FormsModule: class {} };
       if (name === './verified-user.service') return { VerifiedUserService: class {} };
       if (name === './backend-config') return backendConfig;
+      if (name === './bundled-assets') return { bundledAsset: () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
+        shayariIngestOtp: '/ingest/shayari/otp', shayariIngest: '/ingest/shayari'
+      } }) };
       throw new Error(`Unexpected import: ${name}`);
     }
   };

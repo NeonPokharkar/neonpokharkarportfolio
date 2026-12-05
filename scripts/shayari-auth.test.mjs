@@ -71,11 +71,6 @@ function createBrowser({ heartbeatMessageDelay = 0 } = {}) {
     return read;
   };
   const fetch = async (url, options) => {
-    if (typeof url === 'string') {
-      return { ok: true, json: async () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
-        authHeartbeat: '/auth/heartbeat', authLogout: '/auth/logout'
-      } }) };
-    }
     const request = { url: String(url), ...options };
     requests.push(request);
     if (request.url.endsWith('/auth/logout')) {
@@ -113,6 +108,9 @@ function createBrowser({ heartbeatMessageDelay = 0 } = {}) {
       console: { error() {} },
       require(name) {
         if (name === './backend-config') return backendConfig;
+        if (name === './bundled-assets') return { bundledAsset: () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
+          authHeartbeat: '/auth/heartbeat', authLogout: '/auth/logout'
+        } }) };
         assert.equal(name, '@angular/core');
         return { Injectable: () => (target) => target, signal };
       }

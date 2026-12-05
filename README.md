@@ -11,6 +11,12 @@ npm start
 
 Then open `http://localhost:4200` in your browser.
 
+The Angular build embeds the site's static JSON manifests into its JavaScript
+bundle; the app does not fetch them at runtime. Rebuild and redeploy after
+editing these files. Backend API data remains live. Bundled data is public and
+must not contain secrets; the build also continues to publish asset files for
+compatibility.
+
 The expanded chat supports dictation in browsers with the Web Speech API. Click the
 microphone, allow access, and click it again to stop; dictated text is not sent
 until you submit it. Speech recognition may use your browser's online service.

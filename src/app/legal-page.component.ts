@@ -1,6 +1,7 @@
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
+import { bundledAsset } from './bundled-assets';
 
 interface LegalSection {
   heading: string;
@@ -125,11 +126,8 @@ export class LegalPageComponent implements OnDestroy {
 
   private async loadDocument(): Promise<void> {
     try {
-      const response = await fetch('/assets/legal/legal-documents.json');
-      if (!response.ok) {
-        throw new Error(`Could not load the legal documents (HTTP ${response.status}).`);
-      }
-      const documents = await response.json() as Record<LegalDocumentKey, LegalDocument>;
+      // MARKER: LEGAL_BUNDLED_CONTENT - Load legal documents embedded during the build
+      const documents = bundledAsset('assets/legal/legal-documents.json') as Record<LegalDocumentKey, LegalDocument>;
       const document = documents[this.documentKey];
       if (!document || !Array.isArray(document.sections)) {
         throw new Error(`The ${this.documentKey} document is missing or invalid.`);

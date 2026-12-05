@@ -1,5 +1,6 @@
 import { Injectable, signal } from '@angular/core';
 import { backendUrl } from './backend-config';
+import { bundledAsset } from './bundled-assets';
 
 export interface VerifiedUser {
   name: string;
@@ -179,11 +180,8 @@ export class VerifiedUserService {
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const profileResponse = await fetch('assets/profile/profile.json', { signal: controller.signal });
-      if (!profileResponse.ok) {
-        throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
-      }
-      const profile: unknown = await profileResponse.json();
+      // MARKER: AUTH_BUNDLED_CONFIG_START - Read backend configuration without a profile request
+      const profile = bundledAsset('assets/profile/profile.json');
       // MARKER: AUTH_BACKEND_ENDPOINTS_START - Resolve authentication routes from the profile
       const endpoint = backendUrl(profile, 'authLogout');
       const response = await fetch(endpoint, {
@@ -427,11 +425,8 @@ export class VerifiedUserService {
         const controller = new AbortController();
         const timer = setTimeout(() => controller.abort(), 15000);
         try {
-          const profileResponse = await fetch('assets/profile/profile.json', { signal: controller.signal });
-          if (!profileResponse.ok) {
-            throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
-          }
-          const profile: unknown = await profileResponse.json();
+          const profile = bundledAsset('assets/profile/profile.json');
+          // MARKER: AUTH_BUNDLED_CONFIG_END
           const endpoint = backendUrl(profile, 'authHeartbeat');
           // MARKER: AUTH_BACKEND_ENDPOINTS_END
           const response = await fetch(endpoint, {

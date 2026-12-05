@@ -2,6 +2,7 @@ import { Component, effect, ElementRef, EventEmitter, OnDestroy, Output, ViewChi
 import { FormsModule } from '@angular/forms';
 import { VerifiedUserService } from './verified-user.service';
 import { backendUrl, BackendEndpoint } from './backend-config';
+import { bundledAsset } from './bundled-assets';
 
 interface ShayariDraft {
   text: string;
@@ -409,11 +410,8 @@ export class ShayariEditorComponent implements OnDestroy {
     this.requestController = controller;
     const timer = setTimeout(() => controller.abort(), 15000);
     try {
-      const profileResponse = await fetch('assets/profile/profile.json', { signal: controller.signal });
-      if (!profileResponse.ok) {
-        throw new Error(`Could not load API configuration (HTTP ${profileResponse.status}).`);
-      }
-      const profile: unknown = await profileResponse.json();
+      // MARKER: SHAYARI_BUNDLED_CONFIG - Read ingestion configuration from the build
+      const profile = bundledAsset('assets/profile/profile.json');
       const headers: Record<string, string> = { Authorization: `Bearer ${token}` };
       if (draft && otp) {
         headers['Content-Type'] = 'application/json';

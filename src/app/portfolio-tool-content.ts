@@ -1,3 +1,5 @@
+import { bundledAsset } from './bundled-assets';
+
 export const portfolioSources = {
   projects: 'assets/projects/projects.json',
   hobbies: 'assets/hobbies/hobbies.json',
@@ -12,11 +14,8 @@ export function isPortfolioCategory(value: string): value is PortfolioCategory {
 }
 
 export async function readPortfolioContent(category: PortfolioCategory): Promise<Record<string, unknown>[]> {
-  const response = await fetch(portfolioSources[category]);
-  if (!response.ok) {
-    throw new Error(`Could not load ${category} (HTTP ${response.status}).`);
-  }
-  const data: unknown = await response.json();
+  // MARKER: TOOL_BUNDLED_CONTENT - Search the same build-time data shown by the site
+  const data = bundledAsset(portfolioSources[category]);
   if (!data || typeof data !== 'object' || !(category in data)) {
     throw new Error(`Invalid ${category} content.`);
   }

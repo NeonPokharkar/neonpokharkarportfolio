@@ -75,7 +75,7 @@
       }
     ]
   },
-  "backendBaseUri": "https://prflio.neonpokharkar.com",
+  "backendBaseUri": "https://simba.vimba-buri.ts.net",
   "backendEndpoints" : {
     "intelliChat": "/intelli-chat",
     "mcpChat": "/webmcp-chat",

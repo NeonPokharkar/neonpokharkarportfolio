@@ -113,6 +113,20 @@ Every important section in your code has a **marker comment**:
 | `DESKTOP_VOICE_USAGE_HINT` | Show voice guidance in the desktop panel | `src/app/main/app.component.html` | Desktop voice guidance |
 | `VOICE_USAGE_HINT_STYLE` | Style desktop voice guidance | `src/app/main/app.component.css` | Voice guidance appearance |
 | `VOICE_USAGE_HINT_TESTS` | Verify guidance timing and cleanup | `scripts/mobile-voice.test.mjs` | Voice guidance regression tests |
+| `VOICE_CAPTION_STATE` | Store the latest spoken message and expiration timer | `src/app/main/app.component.ts` | Voice caption state |
+| `VOICE_CAPTION_TIMING_START/END` | Replace and clear temporary captions | `src/app/main/app.component.ts` | Caption timing |
+| `MOBILE_VOICE_CAPTION_START/END` | Stack spoken captions and recovery notices on mobile | `src/app/main/app.component.html` | Mobile captions |
+| `DESKTOP_VOICE_CAPTION` | Display one temporary spoken message in voice mode | `src/app/main/app.component.html` | Desktop captions |
+| `VOICE_CONTROL_TAP_FEEDBACK` | Suppress touch selection flashes while retaining keyboard focus | `src/app/main/app.component.css` | Voice control feedback |
+| `MOBILE_VOICE_CAPTION_STYLES` | Style and constrain captions above the mobile launcher | `src/app/main/app.component.css` | Mobile caption appearance |
+| `VOICE_CAPTION_TEST_FIXTURE` | Control speech playback and timers in voice tests | `scripts/mobile-voice.test.mjs` | Voice test setup |
+| `VOICE_CAPTION_TESTS` | Verify spoken captions, expiration, and cleanup | `scripts/mobile-voice.test.mjs` | Voice caption regression tests |
+| `VOICE_CAPTURE_ERROR_CLEANUP` | End and abort failed speech recognition immediately | `src/app/utility/speech-recognition.ts` | Voice capture failure handling |
+| `VOICE_PLAYBACK_INPUT_GUARD` | Block new voice input while the assistant speaks | `src/app/main/app.component.ts` | Voice turn isolation |
+| `MOBILE_VOICE_TURN_STATES` | Style idle, listening, and playback states | `src/app/main/app.component.css` | Mobile voice feedback |
+| `DESKTOP_VOICE_TURN_STATES` | Match listening and playback feedback on desktop | `src/app/main/app.component.css` | Desktop voice feedback |
+| `VOICE_CAPTURE_ERROR_TEST` | Verify immediate cleanup and late-event isolation after capture errors | `scripts/speech-recognition.test.mjs` | Voice capture regression tests |
+| `VOICE_TURN_ISOLATION_TESTS` | Verify new taps are required and playback blocks input | `scripts/mobile-voice.test.mjs` | Voice turn regression tests |
 
 ### Chat turn scrolling
 
@@ -216,6 +230,7 @@ Every important section in your code has a **marker comment**:
 | `ONE_SHOT_VOICE_CAPTURE_START/END` | Capture one completed command without submitting errors | `src/app/utility/speech-recognition.ts` | Voice capture behavior |
 | `EXPANDED_SPEECH_HELPER` | Reuse browser speech support in expanded chat | `src/app/components/chat-page/chat-page.component.ts` | Expanded dictation |
 | `EMBEDDED_VOICE_STATE` | Keep voice state within the originating window | `src/app/main/app.component.ts` | Voice state |
+| `EMBEDDED_CHAT_GREETING` | Introduce navigation and the expanded chat | `src/app/main/app.component.ts` | Embedded welcome message |
 | `EMBEDDED_VOICE_CONTROLS_START/END` | Manage microphone, playback and cleanup | `src/app/main/app.component.ts` | Voice interaction |
 | `VOICE_CHAT_SUBMISSION` | Send speech without replacing the text draft | `src/app/main/app.component.ts` | Voice submissions |
 | `VOICE_MODE_LAUNCHER` | Switch between embedded text and voice modes | `src/app/main/app.component.html` | Voice entry |

@@ -1,3 +1,5 @@
+import { safeErrorDetail } from './safe-error';
+
 // MARKER: SPEECH_RECOGNITION_SHARED_START - Share browser speech types and error handling
 export interface SpeechResultEvent extends Event {
   resultIndex: number;
@@ -56,7 +58,6 @@ export class OneShotVoiceCapture {
     }
     const recognition = new SpeechRecognition();
     const results = new Map<number, string>();
-    let failed = false;
     recognition.continuous = false;
     recognition.interimResults = false;
     recognition.lang = navigator.language || 'en-US';
@@ -69,15 +70,22 @@ export class OneShotVoiceCapture {
     };
     recognition.onerror = event => {
       if (this.recognition !== recognition) return;
-      failed = true;
+      // MARKER: VOICE_CAPTURE_ERROR_CLEANUP - Stop listening immediately even if the browser never emits onend
+      this.recognition = null;
+      this.stopping = false;
+      onEnd();
       onError(speechRecognitionError(event.error));
+      try {
+        recognition.abort();
+      } catch (error) {
+        console.error('Could not abort failed voice input.', safeErrorDetail(error));
+      }
     };
     recognition.onend = () => {
       if (this.recognition !== recognition) return;
       this.recognition = null;
       this.stopping = false;
       onEnd();
-      if (failed) return;
       const transcript = Array.from(results.entries()).sort(([a], [b]) => a - b).map(([, text]) => text).filter(Boolean).join(' ');
       if (transcript) onComplete(transcript);
       else onError('No speech was detected. Try again.');

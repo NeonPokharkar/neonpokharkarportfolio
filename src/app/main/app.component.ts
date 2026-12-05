@@ -439,7 +439,9 @@ export class AppComponent implements OnDestroy {
   protected voiceListening = false;
   protected voiceSpeaking = false;
   protected voiceError = '';
-  protected voiceTranscript = '';
+  // MARKER: VOICE_CAPTION_STATE - Show only the latest spoken message for a limited time
+  protected voiceCaption: { role: 'user' | 'assistant'; content: string } | null = null;
+  private voiceCaptionTimer: number | undefined;
   // MARKER: VOICE_USAGE_HINT - Briefly explain what the embedded voice assistant can do
   protected readonly voiceUsageHint = 'Use voice to navigate pages or ask questions about Aditya.';
   protected showVoiceUsageHint = false;
@@ -452,10 +454,11 @@ export class AppComponent implements OnDestroy {
   private mobileVoiceHistoryId = 0;
   private mobileVoiceLastTap = 0;
   private mobileVoiceSubmitTimer: number | undefined;
+  // MARKER: EMBEDDED_CHAT_GREETING - Introduce navigation and the expanded chat
   protected readonly chatMessages: ChatMessage[] = [
     {
       role: 'assistant',
-      content: 'Hi! I am Aditya\'s AI assistant. Ask me about his experience, projects, or technical skills.'
+      content: 'Hi! I am Aditya\'s AI assistant. I can help you navigate the site, or open a chat window for detailed questions and discussion.'
     }
   ];
   @ViewChild(VerificationDialogComponent)
@@ -1362,6 +1365,8 @@ export class AppComponent implements OnDestroy {
   }
 
   protected onMobileVoiceTap(event: MouseEvent): void {
+    // MARKER: VOICE_PLAYBACK_INPUT_GUARD - Do not start another command while the assistant speaks
+    if (this.voiceSpeaking) return;
     const now = Date.now();
     if (event.detail !== 0 && this.mobileVoiceLastTap && now - this.mobileVoiceLastTap < 350) {
       this.closeMobileVoiceSession();
@@ -1445,7 +1450,6 @@ export class AppComponent implements OnDestroy {
   protected toggleVoiceMode(): void {
     this.voiceMode = !this.voiceMode;
     this.voiceError = '';
-    this.voiceTranscript = '';
     if (!this.voiceMode) {
       this.stopEmbeddedVoice();
       this.conversationScroll.startTurn();
@@ -1468,16 +1472,16 @@ export class AppComponent implements OnDestroy {
       }
       return;
     }
-    if (this.chatBusy || this.chatRequiresSignIn || this.canRetryAgent || !this.chatCoordinatorReady || !this.verifiedUser.ready()) return;
+    if (this.voiceSpeaking || this.chatBusy || this.chatRequiresSignIn || this.canRetryAgent || !this.chatCoordinatorReady || !this.verifiedUser.ready()) return;
     this.showVoiceHint();
     this.stopVoicePlayback();
     this.voiceError = '';
-    this.voiceTranscript = '';
+    this.clearVoiceCaption();
     this.voiceListening = true;
     try {
       this.voiceCapture.start(
         transcript => this.zone.run(() => {
-          this.voiceTranscript = transcript;
+          this.showVoiceCaption('user', transcript);
           void this.sendChatMessage(transcript);
         }),
         message => this.zone.run(() => { this.voiceError = message; }),
@@ -1508,7 +1512,28 @@ export class AppComponent implements OnDestroy {
     this.voiceListening = false;
     this.voiceReplyPending = false;
     this.stopVoicePlayback();
+    this.clearVoiceCaption();
   }
+
+  // MARKER: VOICE_CAPTION_TIMING_START - Replace captions and clear them after a readable interval
+  private showVoiceCaption(role: 'user' | 'assistant', content: string): void {
+    if (!content.trim()) return;
+    this.voiceCaption = { role, content };
+    this.scheduleVoiceCaptionClear(Math.max(8000, Math.min(120000, content.length * 100)));
+    this.resetVoiceConversationScroll();
+  }
+
+  private scheduleVoiceCaptionClear(delay: number): void {
+    if (this.voiceCaptionTimer !== undefined) window.clearTimeout(this.voiceCaptionTimer);
+    this.voiceCaptionTimer = window.setTimeout(() => this.clearVoiceCaption(), delay);
+  }
+
+  private clearVoiceCaption(): void {
+    if (this.voiceCaptionTimer !== undefined) window.clearTimeout(this.voiceCaptionTimer);
+    this.voiceCaptionTimer = undefined;
+    this.voiceCaption = null;
+  }
+  // MARKER: VOICE_CAPTION_TIMING_END
 
   // MARKER: VOICE_USAGE_HINT_TIMER - Hide the guidance after a short interval
   private showVoiceHint(): void {
@@ -1523,7 +1548,7 @@ export class AppComponent implements OnDestroy {
   private speakVoiceAnswer(answer: string): void {
     if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
       this.voiceError = this.mobileVoiceOpen
-        ? 'Spoken responses are not supported in this browser. Open the full chat to read answers.'
+        ? 'Spoken responses are not supported in this browser. Read the answer on screen or open the full chat.'
         : 'Spoken responses are not supported in this browser. You can read the answer below.';
       return;
     }
@@ -1535,6 +1560,9 @@ export class AppComponent implements OnDestroy {
       if (this.voiceUtterance === utterance) {
         this.voiceUtterance = null;
         this.voiceSpeaking = false;
+        if (this.voiceCaption?.role === 'assistant' && this.voiceCaption.content === answer) {
+          this.scheduleVoiceCaptionClear(8000);
+        }
       }
     });
     utterance.onerror = () => this.zone.run(() => {
@@ -1542,7 +1570,7 @@ export class AppComponent implements OnDestroy {
         this.voiceUtterance = null;
         this.voiceSpeaking = false;
         this.voiceError = this.mobileVoiceOpen
-          ? 'Could not play the spoken response. Open the full chat to read the answer.'
+          ? 'Could not play the spoken response. Read the answer on screen or open the full chat.'
           : 'Could not play the spoken response. You can read the answer below.';
       }
     });
@@ -1552,7 +1580,7 @@ export class AppComponent implements OnDestroy {
       this.voiceUtterance = null;
       this.voiceSpeaking = false;
       this.voiceError = this.mobileVoiceOpen
-        ? 'Could not play the spoken response. Open the full chat to read the answer.'
+        ? 'Could not play the spoken response. Read the answer on screen or open the full chat.'
         : 'Could not play the spoken response. You can read the answer below.';
       console.error('Could not play the spoken response.', safeErrorDetail(error));
     }
@@ -1814,7 +1842,6 @@ export class AppComponent implements OnDestroy {
     this.chatMessages.push({ role: 'user', content });
     if (voiceContent === undefined) this.chatInput = '';
     this.voiceReplyPending = voiceContent !== undefined;
-    this.voiceTranscript = '';
     this.chatError = '';
     this.chatRequiresSignIn = false;
     this.chatBusy = true;
@@ -1902,7 +1929,10 @@ export class AppComponent implements OnDestroy {
     this.conversationSummary = [this.conversationSummary, this.lastRelevantConversation].filter(Boolean).join('\n');
     this.lastRelevantConversation = `User: ${question}\nAssistant: ${answer}`;
     this.pendingAssistantIndex = -1;
-    if (this.voiceReplyPending && this.voiceMode && this.chatOpen) this.speakVoiceAnswer(answer);
+    if (this.voiceReplyPending && this.voiceMode && this.chatOpen) {
+      this.showVoiceCaption('assistant', answer);
+      this.speakVoiceAnswer(answer);
+    }
     this.voiceReplyPending = false;
   }
 

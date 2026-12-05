@@ -22,7 +22,11 @@ function harness(supported = true) {
   }
   const exports = {};
   vm.runInNewContext(compiled, {
-    exports, window: supported ? { SpeechRecognition: Recognition } : {}, navigator: { language: 'en-US' }, Map
+    exports, window: supported ? { SpeechRecognition: Recognition } : {}, navigator: { language: 'en-US' }, Map,
+    require(name) {
+      if (name === './safe-error') return { safeErrorDetail: () => 'Details withheld.' };
+      throw new Error(`Unexpected import: ${name}`);
+    }
   });
   const capture = new exports.OneShotVoiceCapture();
   return {
@@ -60,6 +64,25 @@ test('does not send partial speech after an error or cancellation', () => {
   old.onend();
   assert.equal(old.aborted, true);
   assert.deepEqual(h.completed, []);
+});
+
+// MARKER: VOICE_CAPTURE_ERROR_TEST - End a failed capture without waiting for browser onend
+test('ends a failed capture immediately and ignores its late events', () => {
+  const h = harness();
+  h.start();
+  const failed = h.recognition;
+  failed.onresult({ resultIndex: 0, results: [Object.assign([{ transcript: 'partial' }], { isFinal: true })] });
+  failed.onerror({ error: 'network' });
+  assert.equal(h.ended, 1);
+  assert.equal(failed.aborted, true);
+  assert.match(h.errors[0], /network/);
+  h.start();
+  failed.onend();
+  failed.onerror({ error: 'network' });
+  assert.equal(h.ended, 1);
+  assert.deepEqual(h.completed, []);
+  h.recognition.onend();
+  assert.equal(h.ended, 2);
 });
 
 test('reports empty speech and unsupported browsers, and supports stopping', () => {

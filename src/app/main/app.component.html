@@ -450,36 +450,46 @@
 
 <!-- MARKER: MOBILE_VOICE_LAUNCHER_START - Audio-only mobile chat with accessible status and recovery -->
 <button class="chat-launcher mobile-voice-launcher" type="button" (click)="onMobileVoiceTap($event)"
-  [class.mobile-voice-listening]="voiceListening" [class.mobile-voice-speaking]="voiceSpeaking" [class.mobile-voice-busy]="mobileVoiceOpen && chatBusy"
-  [attr.aria-label]="voiceListening ? 'Listening. Tap to send; double tap to close.' : (chatBusy && mobileVoiceOpen ? 'Thinking. Double tap to close.' : (mobileVoiceOpen ? 'Tap to speak; double tap to close.' : 'Start voice chat'))"
+  [class.mobile-voice-listening]="voiceListening" [class.mobile-voice-speaking]="voiceSpeaking"
+  [disabled]="voiceSpeaking"
+  [attr.aria-label]="voiceListening ? 'Listening. Tap to send; double tap to close.' : (voiceSpeaking ? 'Assistant speaking. Use Back or Escape to close.' : (chatBusy && mobileVoiceOpen ? 'Thinking. Double tap to close.' : (mobileVoiceOpen ? 'Tap to speak; double tap to close.' : 'Start voice chat')))"
   [attr.aria-pressed]="voiceListening" aria-describedby="mobile-voice-instructions">
   <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
     <rect x="9" y="3" width="6" height="12" rx="3"></rect>
     <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"></path>
   </svg>
 </button>
-<span id="mobile-voice-instructions" class="mobile-voice-sr-only">Tap to start or send. Double tap, press Escape, or use Back to close. Speech recognition may send audio to your browser's provider.</span>
+<span id="mobile-voice-instructions" class="mobile-voice-sr-only">Tap to start or send. Double tap to close when the assistant is not speaking, or press Escape or use Back at any time. Speech recognition may send audio to your browser's provider.</span>
 @if (mobileVoiceOpen) {
-  <span class="mobile-voice-sr-only" role="status">{{ voiceListening ? 'Listening' : (chatBusy ? 'Thinking' : (voiceSpeaking ? 'Speaking' : 'Ready to speak')) }}</span>
-  @if (voiceError || chatError || chatRequiresSignIn || canRetryAgent) {
-    <div class="mobile-voice-notice" role="alert">
-      <span>{{ voiceError || chatError || (chatRequiresSignIn ? chatAuthenticationMessage : 'Retry or cancel the previous request.') }}</span>
-      @if (chatRequiresSignIn) {
-        <button type="button" (click)="openChatSignIn()">Sign in</button>
+  <!-- MARKER: MOBILE_VOICE_CAPTION_START - Stack the latest spoken message with any recovery notices -->
+  <div class="mobile-voice-overlays">
+    <span class="mobile-voice-sr-only" role="status">{{ voiceListening ? 'Listening' : (voiceSpeaking ? 'Speaking' : (chatBusy ? 'Thinking' : 'Ready to speak')) }}</span>
+    <div aria-live="polite" aria-atomic="true">
+      @if (voiceCaption; as caption) {
+        <div class="mobile-voice-caption"><strong>{{ caption.role === 'user' ? 'You' : 'AI' }}:</strong> {{ caption.content }}</div>
       }
-      @if (canRetryAgent) {
-        <button type="button" (click)="retryAgent()" [disabled]="chatBusy">Retry</button>
-        <button type="button" (click)="cancelAgent()" [disabled]="chatBusy">Cancel</button>
-      }
-      @if (voiceError) {
-        <a routerLink="/chat">Open full chat</a>
-      }
-      <button type="button" (click)="voiceError = ''; chatError = ''" aria-label="Dismiss message">×</button>
     </div>
-  } @else if (showVoiceUsageHint) {
-    <!-- MARKER: MOBILE_VOICE_USAGE_HINT - Brief guidance without covering the voice control -->
-    <div class="mobile-voice-notice" role="status">{{ voiceUsageHint }}</div>
-  }
+    @if (voiceError || chatError || chatRequiresSignIn || canRetryAgent) {
+      <div class="mobile-voice-notice" role="alert">
+        <span>{{ voiceError || chatError || (chatRequiresSignIn ? chatAuthenticationMessage : 'Retry or cancel the previous request.') }}</span>
+        @if (chatRequiresSignIn) {
+          <button type="button" (click)="openChatSignIn()">Sign in</button>
+        }
+        @if (canRetryAgent) {
+          <button type="button" (click)="retryAgent()" [disabled]="chatBusy">Retry</button>
+          <button type="button" (click)="cancelAgent()" [disabled]="chatBusy">Cancel</button>
+        }
+        @if (voiceError) {
+          <a routerLink="/chat">Open full chat</a>
+        }
+        <button type="button" (click)="voiceError = ''; chatError = ''" aria-label="Dismiss message">×</button>
+      </div>
+    } @else if (showVoiceUsageHint && !voiceCaption) {
+      <!-- MARKER: MOBILE_VOICE_USAGE_HINT - Brief guidance without covering the voice control -->
+      <div class="mobile-voice-notice" role="status">{{ voiceUsageHint }}</div>
+    }
+  </div>
+  <!-- MARKER: MOBILE_VOICE_CAPTION_END -->
 }
 <!-- MARKER: MOBILE_VOICE_LAUNCHER_END -->
 
@@ -502,28 +512,24 @@
       <div class="voice-view">
         <button class="voice-orb" type="button" (click)="toggleVoiceListening()"
           [class.voice-orb-listening]="voiceListening" [class.voice-orb-speaking]="voiceSpeaking"
-          [disabled]="!voiceListening && (!chatCoordinatorReady || !verifiedUser.ready() || chatBusy || chatRequiresSignIn || canRetryAgent)"
-          [attr.aria-label]="voiceListening ? 'Stop listening and send command' : 'Start listening to a voice command'"
+          [disabled]="voiceSpeaking || (!voiceListening && (!chatCoordinatorReady || !verifiedUser.ready() || chatBusy || chatRequiresSignIn || canRetryAgent))"
+          [attr.aria-label]="voiceListening ? 'Stop listening and send command' : (voiceSpeaking ? 'Assistant speaking' : 'Start listening to a voice command')"
           [attr.aria-pressed]="voiceListening">
           <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
             <rect x="9" y="3" width="6" height="12" rx="3"></rect>
             <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"></path>
           </svg>
         </button>
-        <p class="voice-status" role="status">{{ voiceListening ? 'Listening... tap to finish' : (chatBusy ? 'Thinking...' : (voiceSpeaking ? 'Speaking...' : 'Tap to speak')) }}</p>
+        <p class="voice-status" role="status">{{ voiceListening ? 'Listening... tap to finish' : (voiceSpeaking ? 'Speaking...' : (chatBusy ? 'Thinking...' : 'Tap to speak')) }}</p>
         @if (showVoiceUsageHint && !voiceError && !chatError) {
           <!-- MARKER: DESKTOP_VOICE_USAGE_HINT - Explain navigation and questions in voice mode -->
           <p class="voice-usage-hint" role="status">{{ voiceUsageHint }}</p>
         }
-        @if (voiceTranscript) {
-          <p class="voice-transcript"><strong>Heard:</strong> {{ voiceTranscript }}</p>
-        }
         <!-- MARKER: VOICE_CHAT_TURN_VIEW - Reset the transcript to the start of each turn -->
-        <div #voiceMessages class="voice-messages" aria-live="polite">
-          @for (message of chatMessages.slice(-2); track $index) {
-            @if (message.content.trim()) {
-              <p><strong>{{ message.role === 'user' ? 'You' : 'AI' }}:</strong> {{ message.content }}</p>
-            }
+        <!-- MARKER: DESKTOP_VOICE_CAPTION - Display one temporary spoken message in voice mode -->
+        <div #voiceMessages class="voice-messages" role="status">
+          @if (voiceCaption; as caption) {
+            <p><strong>{{ caption.role === 'user' ? 'You' : 'AI' }}:</strong> {{ caption.content }}</p>
           }
         </div>
         <p class="voice-privacy">Speech recognition may send audio to your browser's provider. Commands send automatically.</p>

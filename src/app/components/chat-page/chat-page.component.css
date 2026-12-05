@@ -499,18 +499,6 @@
   margin: 0 12px;
 }
 
-.chat-page-footer {
-  flex-shrink: 0;
-  padding: 16px 24px;
-  text-align: center;
-}
-
-.chat-footnote {
-  margin: 0;
-  font-size: 12px;
-  color: rgba(255, 255, 255, 0.3);
-}
-
 :host-context(html[data-theme='night']) .welcome-title,
 :host-context(html[data-theme='night']) .chat-input-welcome,
 :host-context(html[data-theme='night']) .chat-input-expanded,
@@ -549,8 +537,7 @@
 :host-context(html[data-theme='night']) .chat-input-expanded::placeholder,
 :host-context(html[data-theme='night']) .input-icon-button,
 :host-context(html[data-theme='night']) .action-button,
-:host-context(html[data-theme='night']) .chat-typing,
-:host-context(html[data-theme='night']) .chat-footnote {
+:host-context(html[data-theme='night']) .chat-typing {
   color: #aaa49b;
 }
 
@@ -599,8 +586,7 @@
 :host-context(html[data-theme='day']) .chat-input-expanded::placeholder,
 :host-context(html[data-theme='day']) .input-icon-button,
 :host-context(html[data-theme='day']) .action-button,
-:host-context(html[data-theme='day']) .chat-typing,
-:host-context(html[data-theme='day']) .chat-footnote {
+:host-context(html[data-theme='day']) .chat-typing {
   color: #716f6a;
 }
 

@@ -612,7 +612,7 @@ export class DummyPageComponent {
 
       firm.qualitativeAssessment = assessment;
     } catch (error: unknown) {
-      // MARKER: ASSESSMENT_URL_FREE_FAILURE - Show the HTTP status without raw API errors
+      // MARKER: ASSESSMENT_URL_FREE_FAILURE - Avoid exposing raw API errors
       this.qualitativeAssessmentErrors[firm.firm] = safeApiError(error, 'AI assessment could not be refreshed');
     } finally {
       this.qualitativeAssessmentLoading = '';

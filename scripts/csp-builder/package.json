@@ -1,0 +1,5 @@
+{
+  "name": "portfolio-csp-builder",
+  "private": true,
+  "builders": "./builders.json"
+}

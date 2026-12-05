@@ -279,10 +279,9 @@ export class WebMcpChat {
         }
         if (response.status === 'failed' || response.status === 'cancelled') {
           this.pending = undefined;
-          const code = response.error?.code;
           throw new WebMcpChatError(response.status === 'cancelled'
             ? 'The chat request was cancelled.'
-            : `The AI could not finish this request${code && /^[a-z0-9_]{1,80}$/.test(code) ? ` (${code})` : ''}. Please try a new message.`);
+            : 'The AI could not finish this request. Please try a new message.');
         }
         if (response.call) {
           turn.body = await this.toolResult(turn, response.call);
@@ -492,7 +491,7 @@ export class WebMcpChat {
         if (controller.signal.aborted) {
           throw new WebMcpChatError('The chat server response timed out. Retry when your connection is available.', true);
         }
-        throw new WebMcpChatError(`The chat server returned an unreadable response (HTTP ${response.status}).`, response.status >= 500 || response.status === 429);
+        throw new WebMcpChatError('The chat server returned an unreadable response.', response.status >= 500 || response.status === 429);
       }
     } finally {
       clearTimeout(timer);
@@ -510,7 +509,7 @@ export class WebMcpChat {
       const signIn = code === 'chat_authentication_required' || code === 'sign_in_required' || code === 'invalid_session';
       throw new WebMcpChatError(
         // MARKER: CHAT_URL_FREE_FAILURE - Never display untrusted backend error codes or messages
-        signIn ? 'Please sign in to continue chatting.' : `Chat request failed (HTTP ${response.status}).`,
+        signIn ? 'Please sign in to continue chatting.' : 'Chat request failed. Please try again.',
         response.status >= 500 || response.status === 429, signIn, code === 'invalid_session'
       );
     }

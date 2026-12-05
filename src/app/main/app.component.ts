@@ -574,7 +574,7 @@ export class AppComponent implements OnDestroy {
         this.resumeEmailError = 'Resume generation or email delivery is unavailable. Delivery may be uncertain; check your inbox before trying again.';
       } else if (!response.ok) {
         // MARKER: RESUME_URL_FREE_FAILURE - Do not expose backend-provided error details
-        this.resumeEmailError = `The resume email request failed (HTTP ${response.status}).`;
+        this.resumeEmailError = 'The resume email request failed. Please try again.';
       } else if (result.sent === true) {
         this.resumeEmailMessage = 'Resume emailed to your verified Google address. Check your inbox.';
       } else {

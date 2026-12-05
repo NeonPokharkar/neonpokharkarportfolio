@@ -44,8 +44,11 @@ Backend requests use `backendBaseUri` and the named paths in `backendEndpoints`
 in `src/assets/profile/profile.json`. The base must be an HTTP(S) origin and
 each endpoint must be a root-relative path without a query or fragment. The
 expanded chat uses `intelliChat`; embedded chat uses `mcpChat`, `mcpChatTools`
-and `mcpChatContext`. Changing the backend origin also requires updating the
-site's CSP `connect-src` allowlist and the backend's CORS settings.
+and `mcpChatContext`. Angular's build and development server derive the CSP
+`connect-src` backend origin from the profile. Rebuild or restart the development
+server after changing it. The backend must still allow the site's origin via CORS.
+The CSP builder uses Angular's experimental index transformation hooks; check
+the build and development server when upgrading Angular.
 
 Application error messages and logs omit URLs and untrusted exception details.
 Browser-generated network errors and the developer tools network panel may still

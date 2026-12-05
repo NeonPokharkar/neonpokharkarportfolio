@@ -1,0 +1,14 @@
+{
+  "builders": {
+    "build": {
+      "implementation": "./build.cjs",
+      "schema": "@angular-devkit/build-angular/src/builders/browser-esbuild/schema.json",
+      "description": "Build the portfolio with its configured backend CSP."
+    },
+    "serve": {
+      "implementation": "./serve.cjs",
+      "schema": "@angular-devkit/build-angular/src/builders/dev-server/schema.json",
+      "description": "Serve the portfolio with its configured backend CSP."
+    }
+  }
+}

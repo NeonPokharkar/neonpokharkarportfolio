@@ -85,7 +85,7 @@ test('reports browser network failures and non-JSON server responses separately'
   const blocked = harness([new Error('Failed to fetch')]);
   await assert.rejects(blocked.client.start('Hello'), /browser console for CORS or security errors/);
   const invalid = harness([new Response('Service unavailable', { status: 503 })]);
-  await assert.rejects(invalid.client.start('Hello'), /unreadable response \(HTTP 503\)/);
+  await assert.rejects(invalid.client.start('Hello'), /unreadable response\./);
 });
 
 // MARKER: WEBMCP_URL_FREE_FAILURE_TEST - Never echo backend-supplied URLs in error fields
@@ -94,7 +94,7 @@ test('does not expose URLs in HTTP and failed-turn error codes', async () => {
     detail: { code: 'https://example.test/private', message: 'https://example.test/private' }
   }), { status: 503 })]);
   await assert.rejects(http.client.start('Hello'), error =>
-    error.message === 'Chat request failed (HTTP 503).' && error.retryable);
+    error.message === 'Chat request failed. Please try again.' && error.retryable);
 
   const failed = harness([response(catalog), response({ context: 'secret', expires_in: 3600 }), response({
     turn_id: 'turn-1', conversation_id: 'conversation-1', status: 'failed',

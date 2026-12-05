@@ -56,11 +56,21 @@ Every important section in your code has a **marker comment**:
 
 ## 📍 All Markers by File
 
+### Profile-based content security policy
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `PROFILE_CSP_TRANSFORM_START/END` | Validate and insert the profile backend origin | `scripts/csp-builder/csp.cjs` | CSP origin validation |
+| `PROFILE_CSP_BUILD` | Generate the CSP during Angular builds | `scripts/csp-builder/build.cjs` | Build integration |
+| `PROFILE_CSP_SERVE` | Generate the CSP for the development server | `scripts/csp-builder/serve.cjs` | Development integration |
+| `PROFILE_CSP_PLACEHOLDER` | CSP template filled by the Angular builder | `src/index.html` | CSP directives |
+| `PROFILE_CSP_TESTS` | Test origin selection and CSP injection rejection | `scripts/csp-builder.test.mjs` | CSP regression tests |
+
 ### URL-free error reporting
 
 | Marker | Purpose | File | Edit For |
 |--------|---------|------|----------|
-| `URL_FREE_ERROR_DETAILS` | Keep only HTTP status from untrusted exceptions | `src/app/utility/safe-error.ts` | Error diagnostics |
+| `URL_FREE_ERROR_DETAILS` | Omit exception text and HTTP status | `src/app/utility/safe-error.ts` | Error diagnostics |
 | `BOOTSTRAP_URL_FREE_FAILURE` | Avoid logging raw startup exceptions | `src/main.ts` | Startup errors |
 | `SPEECH_URL_FREE_FAILURE` | Restrict speech errors to known codes | `src/app/utility/speech-recognition.ts` | Voice errors |
 | `CHAT_URL_FREE_FAILURE` | Avoid displaying backend error codes or messages | `src/app/utility/webmcp-chat.ts` | Embedded chat failures |
@@ -162,7 +172,7 @@ Every important section in your code has a **marker comment**:
 | `EMBEDDED_AGENT_RETRY_START/END` | Retries or cancels an uncertain chat request | `src/app/main/app.component.ts` | Recovery behavior |
 | `AGENT_WINDOW_CLOSURE` | Releases the expanded composer when the portfolio window leaves | `src/app/main/app.component.ts` | Cross-window recovery |
 | `EMBEDDED_AGENT_RETRY` | Retry and cancel controls | `src/app/main/app.component.html` | Recovery UI |
-| `EXPANDED_CHAT_AGENT_NOTICE` | Explains separate chat context and recovery | `src/app/components/chat-page/chat-page.component.html` | Expanded chat guidance |
+| `EXPANDED_CHAT_AGENT_NOTICE` | Preserved location of removed chat-context notice | `src/app/components/chat-page/chat-page.component.html` | Expanded chat guidance |
 | `WEBMCP_CHAT_TESTS` | Tests protocol, credentials and replay safety | `scripts/webmcp-chat.test.mjs` | Agent regression tests |
 | `NIGHT_CHAT_COMPOSER` | Keeps embedded chat input readable in night mode | `src/night-theme.css` | Night-mode composer colors |
 

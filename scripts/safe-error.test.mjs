@@ -12,10 +12,10 @@ vm.runInNewContext(ts.transpileModule(source, {
   compilerOptions: { module: ts.ModuleKind.CommonJS }
 }).outputText, { exports, Error });
 
-test('discards exception text and retains only an HTTP status', () => {
+test('discards exception text and HTTP status', () => {
   const error = new Error('HTTP 503 from https://example.test/api?token=secret');
-  assert.equal(exports.safeErrorDetail(error), 'HTTP 503');
-  assert.equal(exports.safeApiError(error, 'Request failed'), 'Request failed (HTTP 503).');
+  assert.equal(exports.safeErrorDetail(error), 'Details withheld.');
+  assert.equal(exports.safeApiError(error, 'Request failed'), 'Request failed.');
 });
 
 test('uses a fixed fallback for URL-bearing and non-Error failures', () => {

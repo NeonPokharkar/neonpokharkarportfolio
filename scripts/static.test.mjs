@@ -229,6 +229,16 @@ test('production document restricts script sources and enforces Trusted Types', 
     read('src/index.html')
   ]);
   assert.match(builtIndex, /http-equiv="Content-Security-Policy"/);
+  const profile = JSON.parse(await read('src/assets/profile/profile.json'));
+  const backendOrigin = new URL(profile.backendBaseUri).origin;
+  const connectSources = builtIndex.match(/connect-src ([^;]+)/)?.[1].split(/\s+/) ?? [];
+  assert.ok(connectSources.includes(backendOrigin));
+  assert.ok(!connectSources.includes('*') && !connectSources.includes('https:'));
+  assert.doesNotMatch(builtIndex, /__BACKEND_CONNECT_ORIGIN__/);
+  for (const route of ['chat', 'essays', 'projects', 'privacy-policy', 'terms-of-service']) {
+    const page = await built(`${route}/index.html`);
+    assert.equal(page.match(/connect-src ([^;]+)/)?.[1], connectSources.join(' '));
+  }
   assert.match(sourceIndex, /script-src 'self' https:\/\/accounts\.google\.com\/gsi\//);
   assert.match(sourceIndex, /script-src-attr 'none'/);
   assert.match(sourceIndex, /trusted-types angular angular#bundler portfolio-scripts goog#html recaptcha 'allow-duplicates';/);

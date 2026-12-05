@@ -169,10 +169,6 @@ html[data-theme='night'] .chat-form button {
   background: #f45b36;
 }
 
-html[data-theme='night'] .chat-footnote {
-  color: #aaa399;
-}
-
 /* MARKER: NIGHT_EMBEDDED_VOICE - Keep voice privacy guidance readable in night mode */
 html[data-theme='night'] .voice-privacy {
   color: #aaa399;

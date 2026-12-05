@@ -448,7 +448,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       if (assistantMessageIndex !== -1) {
         this.chatMessages.splice(assistantMessageIndex, 1);
       }
-      // MARKER: EXPANDED_URL_FREE_FAILURE - Keep HTTP status without exposing the endpoint or exception
+      // MARKER: EXPANDED_URL_FREE_FAILURE - Avoid exposing the endpoint or exception
       this.chatError = safeApiError(error, 'The AI chat request failed. Check your connection and try again');
       this.publishChatSessionState();
       this.updateConversationScroll();

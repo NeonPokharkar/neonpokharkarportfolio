@@ -1,7 +1,7 @@
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
-import { bundledAsset } from './bundled-assets';
+import { bundledAsset } from '../../utility/bundled-assets';
 
 interface LegalSection {
   heading: string;

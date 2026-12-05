@@ -38,7 +38,7 @@ When you add a marker, update: `MARKERS.md` with entry
 
 ## 📝 WHERE TO ADD MARKERS
 
-### TypeScript Files (`src/app/app.component.ts`)
+### TypeScript Files (`src/app/main/app.component.ts`)
 ```typescript
 // MARKER: FEATURE_NAME - Description
 export class AppComponent {
@@ -51,7 +51,7 @@ export class AppComponent {
 }
 ```
 
-### HTML Templates (`src/app/app.component.html`)
+### HTML Templates (`src/app/main/app.component.html`)
 ```html
 <!-- MARKER: SECTION_NAME - Description -->
 <section class="my-section">
@@ -166,7 +166,7 @@ protected newMethod(): void {
 
 ## 📚 KEY FILES & THEIR MARKERS
 
-**Main Component:** `src/app/app.component.ts`
+**Main Component:** `src/app/main/app.component.ts`
 - `MARKER: COMPONENT_START` - Entry point
 - `MARKER: PROFILE_DATA_SECTION` - Contact/links
 - `MARKER: CHAT_SYSTEM_START/END` - AI chat
@@ -174,7 +174,7 @@ protected newMethod(): void {
 - `MARKER: DATA_LOADING_SECTION` - JSON fetch
 - ... (see MARKERS.md for complete list)
 
-**Template:** `src/app/app.component.html`
+**Template:** `src/app/main/app.component.html`
 - `MARKER: HEADER_SECTION_START/END` - Navigation
 - `MARKER: HERO_BACKGROUND_AND_COPY` - Hero section
 - `MARKER: SERVICES_SECTION` - What I bring
@@ -222,7 +222,7 @@ When adding a new marker, add to `MARKERS.md`:
 ```
 | `MARKER: FEATURE_NAME` | FEATURE_PURPOSE | File | Edit For | Line ~ |
 |--------|---------|------|----------|---|
-| FEATURE_NAME | Description | src/app/app.component.ts | Changing feature behavior | ~123 |
+| FEATURE_NAME | Description | src/app/main/app.component.ts | Changing feature behavior | ~123 |
 ```
 
 ---
@@ -277,9 +277,9 @@ Before making changes:
 | All markers | `MARKERS.md` |
 | Marker locations | Search `MARKER:` in IDE |
 | Data files | `src/assets/` |
-| Component logic | `src/app/app.component.ts` |
-| Template | `src/app/app.component.html` |
-| Component styles | `src/app/app.component.css` |
+| Component logic | `src/app/main/app.component.ts` |
+| Template | `src/app/main/app.component.html` |
+| Component styles | `src/app/main/app.component.css` |
 | Global styles | `src/styles.css` |
 
 ---

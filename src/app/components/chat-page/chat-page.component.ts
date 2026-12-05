@@ -3,13 +3,13 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Marked } from 'marked';
 import { Subscription } from 'rxjs';
-import { chatAuthenticationPrompt, createChatRequestHeaders, isChatAuthenticationRequired } from './chat-auth';
-import { ChatSessionChannel, ChatSessionState, ChatSessionUpdate, createChatSessionChannel } from './chat-session';
-import { readIntelliChatFinalAnswer } from './intelli-chat-stream';
-import { VerifiedUserService } from './verified-user.service';
-import { backendUrl } from './backend-config';
-import { BrowserSpeechRecognition, getSpeechRecognition, speechRecognitionError } from './speech-recognition';
-import { bundledAsset } from './bundled-assets';
+import { chatAuthenticationPrompt, createChatRequestHeaders, isChatAuthenticationRequired } from '../../utility/chat-auth';
+import { ChatSessionChannel, ChatSessionState, ChatSessionUpdate, createChatSessionChannel } from '../../utility/chat-session';
+import { readIntelliChatFinalAnswer } from '../../utility/intelli-chat-stream';
+import { VerifiedUserService } from '../../services/verified-user.service';
+import { backendUrl } from '../../utility/backend-config';
+import { BrowserSpeechRecognition, getSpeechRecognition, speechRecognitionError } from '../../utility/speech-recognition';
+import { bundledAsset } from '../../utility/bundled-assets';
 
 const chatMarkdown = new Marked({
   gfm: true,

@@ -2,17 +2,17 @@
 import { Component, effect, HostListener, NgZone, OnDestroy, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { NavigationStart, Router, RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
-import { chatAuthenticationPrompt } from './chat-auth';
-import { WebMcpChat, WebMcpChatError, WebMcpEndpoints } from './webmcp-chat';
-import { backendUrl } from './backend-config';
-import { VerifiedUserService } from './verified-user.service';
-import { VerificationDialogComponent } from './app.routes';
-import { ChatSessionChannel, ChatSessionState, ChatSessionUpdate, clearLegacyChatSnapshots, createChatSessionChannel } from './chat-session';
-import { BrowserTools } from './browser-tools';
-import { registerPortfolioTools } from './portfolio-browser-tools';
-import { findPortfolioContent, readPortfolioContent } from './portfolio-tool-content';
-import { OneShotVoiceCapture } from './speech-recognition';
-import { bundledAsset } from './bundled-assets';
+import { chatAuthenticationPrompt } from '../utility/chat-auth';
+import { WebMcpChat, WebMcpChatError, WebMcpEndpoints } from '../utility/webmcp-chat';
+import { backendUrl } from '../utility/backend-config';
+import { VerifiedUserService } from '../services/verified-user.service';
+import { VerificationDialogComponent } from '../components/verification-dialog/verification-dialog.component';
+import { ChatSessionChannel, ChatSessionState, ChatSessionUpdate, clearLegacyChatSnapshots, createChatSessionChannel } from '../utility/chat-session';
+import { BrowserTools } from '../services/browser-tools';
+import { registerPortfolioTools } from '../utility/portfolio-browser-tools';
+import { findPortfolioContent, readPortfolioContent } from '../utility/portfolio-tool-content';
+import { OneShotVoiceCapture } from '../utility/speech-recognition';
+import { bundledAsset } from '../utility/bundled-assets';
 
 // MARKER: INTERFACES_SECTION - Data structure definitions for portfolio content
 interface PortfolioItem {

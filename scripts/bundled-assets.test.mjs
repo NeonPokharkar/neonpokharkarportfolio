@@ -7,7 +7,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 // MARKER: BUNDLED_JSON_TESTS - Check every static JSON manifest and isolated copies
-const sourceFile = fileURLToPath(new URL('../src/app/bundled-assets.ts', import.meta.url));
+const sourceFile = fileURLToPath(new URL('../src/app/utility/bundled-assets.ts', import.meta.url));
 const assetRoot = fileURLToPath(new URL('../src/assets/', import.meta.url));
 const exports = {};
 const compiled = ts.transpileModule(readFileSync(sourceFile, 'utf8'), {

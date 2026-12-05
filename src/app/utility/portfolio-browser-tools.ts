@@ -1,4 +1,4 @@
-import { BrowserTool, BrowserTools, stringArgument } from './browser-tools';
+import { BrowserTool, BrowserTools, stringArgument } from '../services/browser-tools';
 import { findPortfolioContent, isPortfolioCategory, portfolioSources, readPortfolioContent } from './portfolio-tool-content';
 
 interface PortfolioActions {

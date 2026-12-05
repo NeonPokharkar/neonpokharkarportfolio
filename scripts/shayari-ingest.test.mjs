@@ -5,14 +5,14 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const source = readFileSync(fileURLToPath(new URL('../src/app/shayari-editor.component.ts', import.meta.url)), 'utf8');
+const source = readFileSync(fileURLToPath(new URL('../src/app/components/shayari-editor/shayari-editor.component.ts', import.meta.url)), 'utf8');
 const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, experimentalDecorators: true }
 }).outputText;
 // MARKER: SHAYARI_CONFIG_TEST_FIXTURE - Exercise profile-based endpoint resolution
 const backendConfig = {};
 vm.runInNewContext(ts.transpileModule(
-  readFileSync(fileURLToPath(new URL('../src/app/backend-config.ts', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('../src/app/utility/backend-config.ts', import.meta.url)), 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.CommonJS } }
 ).outputText, { exports: backendConfig, URL });
 
@@ -74,9 +74,9 @@ function createEditor() {
         };
       }
       if (name === '@angular/forms') return { FormsModule: class {} };
-      if (name === './verified-user.service') return { VerifiedUserService: class {} };
-      if (name === './backend-config') return backendConfig;
-      if (name === './bundled-assets') return { bundledAsset: () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
+      if (name === '../../services/verified-user.service') return { VerifiedUserService: class {} };
+      if (name === '../../utility/backend-config') return backendConfig;
+      if (name === '../../utility/bundled-assets') return { bundledAsset: () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
         shayariIngestOtp: '/ingest/shayari/otp', shayariIngest: '/ingest/shayari'
       } }) };
       throw new Error(`Unexpected import: ${name}`);

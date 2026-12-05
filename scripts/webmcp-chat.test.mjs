@@ -7,7 +7,7 @@ import ts from 'typescript';
 import { createRequire } from 'node:module';
 
 // MARKER: WEBMCP_CHAT_TESTS - Exercise credentials, schema validation and replay safety
-const source = readFileSync(fileURLToPath(new URL('../src/app/webmcp-chat.ts', import.meta.url)), 'utf8');
+const source = readFileSync(fileURLToPath(new URL('../src/app/utility/webmcp-chat.ts', import.meta.url)), 'utf8');
 const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
 }).outputText;

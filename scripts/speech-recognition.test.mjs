@@ -6,7 +6,7 @@ import vm from 'node:vm';
 import ts from 'typescript';
 
 // MARKER: ONE_SHOT_VOICE_TESTS - Test completed, cancelled and failed capture
-const source = readFileSync(fileURLToPath(new URL('../src/app/speech-recognition.ts', import.meta.url)), 'utf8');
+const source = readFileSync(fileURLToPath(new URL('../src/app/utility/speech-recognition.ts', import.meta.url)), 'utf8');
 const compiled = ts.transpileModule(source, { compilerOptions: { module: ts.ModuleKind.CommonJS } }).outputText;
 
 function harness(supported = true) {

@@ -41,7 +41,7 @@ const definition = {
 
 test('registry validates arguments for both native and direct execution and cleans up', async () => {
   const registrations = [];
-  const { BrowserTools } = load('../src/app/browser-tools.ts', {
+  const { BrowserTools } = load('../src/app/services/browser-tools.ts', {
     document: {
       modelContext: {
         registerTool: (tool, options) => registrations.push({ tool, signal: options.signal })
@@ -64,7 +64,7 @@ test('registry validates arguments for both native and direct execution and clea
 });
 
 test('waiting for a route tool resolves when it is registered', async () => {
-  const { BrowserTools } = load('../src/app/browser-tools.ts', { document: {} });
+  const { BrowserTools } = load('../src/app/services/browser-tools.ts', { document: {} });
   const registry = new BrowserTools({ run: callback => callback() });
   const ready = registry.waitFor('sample');
   registry.register(definition);
@@ -73,7 +73,7 @@ test('waiting for a route tool resolves when it is registered', async () => {
 });
 
 test('registry works without WebMCP and rejects missing required arguments', async () => {
-  const { BrowserTools } = load('../src/app/browser-tools.ts', { document: {} });
+  const { BrowserTools } = load('../src/app/services/browser-tools.ts', { document: {} });
   const registry = new BrowserTools({ run: callback => callback() });
   registry.register(definition);
   await assert.rejects(registry.execute('sample', {}), /Missing tool argument/);
@@ -82,7 +82,7 @@ test('registry works without WebMCP and rejects missing required arguments', asy
 
 test('public content search is case-insensitive, bounded, and rejects invalid data', async () => {
   const entries = Array.from({ length: 12 }, (_, index) => ({ title: `Angular ${index}` }));
-  const { findPortfolioContent, readPortfolioContent } = load('../src/app/portfolio-tool-content.ts', {
+  const { findPortfolioContent, readPortfolioContent } = load('../src/app/utility/portfolio-tool-content.ts', {
     require: name => {
       assert.equal(name, './bundled-assets');
       return { bundledAsset: () => ({ projects: entries }) };
@@ -92,7 +92,7 @@ test('public content search is case-insensitive, bounded, and rejects invalid da
   assert.equal(findPortfolioContent(entries, 'ANGULAR').length, 10);
   assert.throws(() => findPortfolioContent(entries, ' '), /must not be empty/);
 
-  const invalid = load('../src/app/portfolio-tool-content.ts', {
+  const invalid = load('../src/app/utility/portfolio-tool-content.ts', {
     require: name => {
       assert.equal(name, './bundled-assets');
       return { bundledAsset: () => ({ projects: 'invalid' }) };

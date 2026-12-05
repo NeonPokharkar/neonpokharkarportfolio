@@ -1,6 +1,6 @@
 import { Injectable, signal } from '@angular/core';
-import { backendUrl } from './backend-config';
-import { bundledAsset } from './bundled-assets';
+import { backendUrl } from '../utility/backend-config';
+import { bundledAsset } from '../utility/bundled-assets';
 
 export interface VerifiedUser {
   name: string;

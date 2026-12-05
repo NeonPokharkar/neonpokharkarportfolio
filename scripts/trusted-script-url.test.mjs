@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const source = readFileSync(fileURLToPath(new URL('../src/app/trusted-script-url.ts', import.meta.url)), 'utf8');
+const source = readFileSync(fileURLToPath(new URL('../src/app/utility/trusted-script-url.ts', import.meta.url)), 'utf8');
 const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS }
 }).outputText;

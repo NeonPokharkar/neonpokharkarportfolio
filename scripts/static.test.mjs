@@ -85,7 +85,7 @@ test('legal documents are directly available but noindex and excluded from disco
     built('sitemap.xml'),
     built('robots.txt'),
     built('index.html'),
-    read('src/app/app.component.html')
+    read('src/app/main/app.component.html')
   ]);
   assert.match(privacy, /<meta name="robots" content="noindex, nofollow">/);
   assert.match(privacy, /<h1>Privacy <em>policy\.<\/em><\/h1>/);
@@ -121,15 +121,10 @@ test('static essays and project index contain manifest content', async () => {
 });
 
 test('essay list prompts for sign-in only after an explicit choice', async () => {
-  const routes = await read('src/app/app.routes.ts');
-  const essayList = routes.slice(
-    routes.indexOf("selector: 'app-essay-list'"),
-    routes.indexOf("selector: 'app-essay-editor-outlet'")
-  );
-  const essayPage = routes.slice(
-    routes.indexOf("selector: 'app-essay-page'"),
-    routes.indexOf('export class EssayPageComponent')
-  );
+  const [essayList, essayPage] = await Promise.all([
+    read('src/app/components/essay-list/essay-list.component.ts'),
+    read('src/app/components/essay-page/essay-page.component.ts')
+  ]);
   assert.match(essayList, /<app-verification-dialog context="essay" \[autoOpen\]="false" \/>/);
   assert.match(essayList, /\(click\)="openSignIn\(\)"/);
   assert.match(essayList, /\[routerLink\]="\['\/essays', essay\.slug\]"/);
@@ -163,7 +158,7 @@ test('built contextual question manifest contains usable templates', async () =>
     read('src/assets/hobbies/hobbies.json').then(JSON.parse),
     read('src/assets/links/links.json').then(JSON.parse),
     read('src/assets/profile/profile.json').then(JSON.parse),
-    read('src/app/app.component.html')
+    read('src/app/main/app.component.html')
   ]);
   for (const key of Object.keys(output.project.specific)) {
     assert.ok(projects.projects.some((project) => project.title === key), `Unknown project: ${key}`);
@@ -223,9 +218,9 @@ test('production stylesheets do not depend on inline event handlers', async () =
 
 // MARKER: BUNDLED_VERIFICATION_TEST - Verify prompts come from the build instead of a runtime request
 test('verification prompts use bundled data', async () => {
-  const routes = await read('src/app/app.routes.ts');
-  assert.match(routes, /bundledAsset\('assets\/verification\/prompts\.json'\)/);
-  assert.doesNotMatch(routes, /fetch\('assets\/verification\/prompts\.json'/);
+  const verification = await read('src/app/components/verification-dialog/verification-dialog.component.ts');
+  assert.match(verification, /bundledAsset\('assets\/verification\/prompts\.json'\)/);
+  assert.doesNotMatch(verification, /fetch\('assets\/verification\/prompts\.json'/);
 });
 
 test('production document restricts script sources and enforces Trusted Types', async () => {
@@ -251,9 +246,9 @@ test('production document restricts script sources and enforces Trusted Types', 
 // MARKER: SHARED_CHAT_PRIVACY_TEST - Ensure chat state stays in the in-memory coordinator
 test('chat window handoff does not persist transcript or draft state in web storage', async () => {
   const [app, chatPage, sync, worker] = await Promise.all([
-    read('src/app/app.component.ts'),
-    read('src/app/chat-page.component.ts'),
-    read('src/app/chat-session.ts'),
+    read('src/app/main/app.component.ts'),
+    read('src/app/components/chat-page/chat-page.component.ts'),
+    read('src/app/utility/chat-session.ts'),
     read('src/assets/chat-coordinator.js')
   ]);
   assert.doesNotMatch(app, /sessionStorage\.(?:setItem|getItem)\(['"]aditya_chat_/);

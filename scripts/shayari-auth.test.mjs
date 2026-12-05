@@ -5,14 +5,14 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const source = readFileSync(fileURLToPath(new URL('../src/app/verified-user.service.ts', import.meta.url)), 'utf8');
+const source = readFileSync(fileURLToPath(new URL('../src/app/services/verified-user.service.ts', import.meta.url)), 'utf8');
 const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, experimentalDecorators: true }
 }).outputText;
 // MARKER: AUTH_CONFIG_TEST_FIXTURE - Exercise profile-based authentication endpoint resolution
 const backendConfig = {};
 vm.runInNewContext(ts.transpileModule(
-  readFileSync(fileURLToPath(new URL('../src/app/backend-config.ts', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('../src/app/utility/backend-config.ts', import.meta.url)), 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.CommonJS } }
 ).outputText, { exports: backendConfig, URL });
 
@@ -107,8 +107,8 @@ function createBrowser({ heartbeatMessageDelay = 0 } = {}) {
       Date: ClockDate, URL, AbortController, setTimeout: setTimer, clearTimeout: clearTimer, fetch,
       console: { error() {} },
       require(name) {
-        if (name === './backend-config') return backendConfig;
-        if (name === './bundled-assets') return { bundledAsset: () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
+        if (name === '../utility/backend-config') return backendConfig;
+        if (name === '../utility/bundled-assets') return { bundledAsset: () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
           authHeartbeat: '/auth/heartbeat', authLogout: '/auth/logout'
         } }) };
         assert.equal(name, '@angular/core');

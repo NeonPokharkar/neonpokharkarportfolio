@@ -41,13 +41,13 @@ Every important section in your code has a **marker comment**:
 | Add work experience | - | `src/assets/experience/experience.json` | Add entry |
 | Add education | - | `src/assets/education/education.json` | Add entry |
 | Add project | - | `src/assets/projects/projects.json` | Add entry |
-| Update hero headline | `MARKER: HERO_BACKGROUND_AND_COPY` | `src/app/app.component.html` | <h1> text |
-| Change intro text | `MARKER: INTRO_SECTION` | `src/app/app.component.html` | <p> text |
+| Update hero headline | `MARKER: HERO_BACKGROUND_AND_COPY` | `src/app/main/app.component.html` | <h1> text |
+| Change intro text | `MARKER: INTRO_SECTION` | `src/app/main/app.component.html` | <p> text |
 | Modify availability indicator | `MARKER: CURRENT_FOCUS_SECTION` | `src/assets/profile/profile.json` | state/label/activity |
-| Update nav menu | `MARKER: MAIN_NAVIGATION` | `src/app/app.component.html` | <a> tags |
-| Modify PDF resume | `MARKER: PDF_GENERATION_SECTION_START` | `src/app/app.component.ts` | generateResumePdf() |
+| Update nav menu | `MARKER: MAIN_NAVIGATION` | `src/app/main/app.component.html` | <a> tags |
+| Modify PDF resume | `MARKER: PDF_GENERATION_SECTION_START` | `src/app/main/app.component.ts` | generateResumePdf() |
 | Change theme colors | - | `src/styles.css` | CSS variables |
-| Modify AI chat | `MARKER: CHAT_SYSTEM_START` | `src/app/app.component.ts` | sendChatMessage() |
+| Modify AI chat | `MARKER: CHAT_SYSTEM_START` | `src/app/main/app.component.ts` | sendChatMessage() |
 | Update social links | `MARKER: PROFILE_DATA_SECTION` | `src/assets/profile/profile.json` | linkedin/github |
 
 **Note:** Items without markers are in JSON files - edit directly!
@@ -56,22 +56,39 @@ Every important section in your code has a **marker comment**:
 
 ## 📍 All Markers by File
 
+### Application organization
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `APPLICATION_ROUTES` | Configure routes and lazy-loaded pages | `src/app/main/app.routes.ts` | Routing |
+| `ROUTE_SHARED_DECLARATIONS_START/END` | Route data types and shared helpers | `src/app/utility/route-shared.ts` | Shared route data |
+| `INVEST_CONTACT_COMPONENT` | Contact route | `src/app/components/invest-contact/invest-contact.component.ts` | Contact page |
+| `PROJECT_LIST_COMPONENT` | Projects route | `src/app/components/project-list/project-list.component.ts` | Projects page |
+| `HOBBY_LIST_COMPONENT` | Gallery route | `src/app/components/hobby-list/hobby-list.component.ts` | Gallery page |
+| `VERIFICATION_DIALOG_COMPONENT` | Shared verification dialog | `src/app/components/verification-dialog/verification-dialog.component.ts` | Verification |
+| `SHAYARI_COMPONENT` | Shayari route | `src/app/components/shayari/shayari.component.ts` | Shayari page |
+| `HOME_ROUTE_COMPONENT` | Home route outlet | `src/app/components/home-route/home-route.component.ts` | Home route |
+| `ESSAY_LIST_COMPONENT` | Essay listing | `src/app/components/essay-list/essay-list.component.ts` | Essay list |
+| `ESSAY_EDITOR_OUTLET_COMPONENT` | Lazy essay editor outlet | `src/app/components/essay-editor-outlet/essay-editor-outlet.component.ts` | Essay editor loading |
+| `ESSAY_PAGE_COMPONENT` | Essay page | `src/app/components/essay-page/essay-page.component.ts` | Essay page |
+| `DUMMY_PAGE_COMPONENT` | Shared informational pages | `src/app/components/dummy-page/dummy-page.component.ts` | Informational pages |
+
 ### Bundled JSON data
 
 | Marker | Purpose | File | Edit For |
 |--------|---------|------|----------|
-| `BUNDLED_JSON_ASSETS_START/END` | Embed and clone static JSON manifests | `src/app/bundled-assets.ts` | Adding a JSON asset |
-| `HOME_BUNDLED_CONTENT` | Load bundled home manifests | `src/app/app.component.ts` | Home data |
-| `PROFILE_BUNDLED_CONTENT` | Load bundled profile data | `src/app/app.component.ts` | Profile data |
-| `RESUME_BUNDLED_CONTENT` | Use bundled resume data | `src/app/app.component.ts` | Resume data |
-| `QUESTIONS_BUNDLED_CONTENT` | Validate bundled context questions | `src/app/app.component.ts` | Context questions |
-| `ROUTE_BUNDLED_CONTENT_START/END` | Load static route data and API configuration | `src/app/app.routes.ts` | Route data |
-| `AUTH_BUNDLED_CONFIG_START/END` | Load bundled authentication configuration | `src/app/verified-user.service.ts` | Authentication |
-| `ESSAY_BUNDLED_CONFIG` | Load bundled essay API configuration | `src/app/essay-editor.component.ts` | Essay ingestion |
-| `SHAYARI_BUNDLED_CONFIG` | Load bundled shayari API configuration | `src/app/shayari-editor.component.ts` | Shayari ingestion |
-| `EXPANDED_CHAT_BUNDLED_CONTENT_START/END` | Load bundled chat welcome and profile | `src/app/chat-page.component.ts` | Expanded chat |
-| `LEGAL_BUNDLED_CONTENT` | Load bundled legal documents | `src/app/legal-page.component.ts` | Legal pages |
-| `TOOL_BUNDLED_CONTENT` | Search bundled portfolio content | `src/app/portfolio-tool-content.ts` | Browser tools |
+| `BUNDLED_JSON_ASSETS_START/END` | Embed and clone static JSON manifests | `src/app/utility/bundled-assets.ts` | Adding a JSON asset |
+| `HOME_BUNDLED_CONTENT` | Load bundled home manifests | `src/app/main/app.component.ts` | Home data |
+| `PROFILE_BUNDLED_CONTENT` | Load bundled profile data | `src/app/main/app.component.ts` | Profile data |
+| `RESUME_BUNDLED_CONTENT` | Use bundled resume data | `src/app/main/app.component.ts` | Resume data |
+| `QUESTIONS_BUNDLED_CONTENT` | Validate bundled context questions | `src/app/main/app.component.ts` | Context questions |
+| `ROUTE_BUNDLED_CONTENT_START/END` | Load static route data and API configuration | `src/app/components/invest-contact/invest-contact.component.ts` (start), `src/app/components/dummy-page/dummy-page.component.ts` (end) | Route data |
+| `AUTH_BUNDLED_CONFIG_START/END` | Load bundled authentication configuration | `src/app/services/verified-user.service.ts` | Authentication |
+| `ESSAY_BUNDLED_CONFIG` | Load bundled essay API configuration | `src/app/components/essay-editor/essay-editor.component.ts` | Essay ingestion |
+| `SHAYARI_BUNDLED_CONFIG` | Load bundled shayari API configuration | `src/app/components/shayari-editor/shayari-editor.component.ts` | Shayari ingestion |
+| `EXPANDED_CHAT_BUNDLED_CONTENT_START/END` | Load bundled chat welcome and profile | `src/app/components/chat-page/chat-page.component.ts` | Expanded chat |
+| `LEGAL_BUNDLED_CONTENT` | Load bundled legal documents | `src/app/components/legal-page/legal-page.component.ts` | Legal pages |
+| `TOOL_BUNDLED_CONTENT` | Search bundled portfolio content | `src/app/utility/portfolio-tool-content.ts` | Browser tools |
 | `BUNDLED_JSON_TESTS` | Verify all manifests and isolated copies | `scripts/bundled-assets.test.mjs` | JSON bundling tests |
 | `BUNDLED_VERIFICATION_TEST` | Verify prompt data is not fetched at runtime | `scripts/static.test.mjs` | Verification prompt bundling |
 
@@ -79,15 +96,15 @@ Every important section in your code has a **marker comment**:
 
 | Marker | Purpose | File | Edit For |
 |--------|---------|------|----------|
-| `SPEECH_RECOGNITION_SHARED_START/END` | Browser speech types and errors shared by both chat views | `src/app/speech-recognition.ts` | Speech browser support |
-| `ONE_SHOT_VOICE_CAPTURE_START/END` | Capture one completed command without submitting errors | `src/app/speech-recognition.ts` | Voice capture behavior |
-| `EXPANDED_SPEECH_HELPER` | Reuse browser speech support in expanded chat | `src/app/chat-page.component.ts` | Expanded dictation |
-| `EMBEDDED_VOICE_STATE` | Keep voice state within the originating window | `src/app/app.component.ts` | Voice state |
-| `EMBEDDED_VOICE_CONTROLS_START/END` | Manage microphone, playback and cleanup | `src/app/app.component.ts` | Voice interaction |
-| `VOICE_CHAT_SUBMISSION` | Send speech without replacing the text draft | `src/app/app.component.ts` | Voice submissions |
-| `VOICE_MODE_LAUNCHER` | Switch between embedded text and voice modes | `src/app/app.component.html` | Voice entry |
-| `EMBEDDED_VOICE_VIEW_START/END` | Voice orb, transcript and microphone controls | `src/app/app.component.html` | Voice interface |
-| `EMBEDDED_VOICE_STYLES_START/END` | Orb animation and voice layout | `src/app/app.component.css` | Voice appearance |
+| `SPEECH_RECOGNITION_SHARED_START/END` | Browser speech types and errors shared by both chat views | `src/app/utility/speech-recognition.ts` | Speech browser support |
+| `ONE_SHOT_VOICE_CAPTURE_START/END` | Capture one completed command without submitting errors | `src/app/utility/speech-recognition.ts` | Voice capture behavior |
+| `EXPANDED_SPEECH_HELPER` | Reuse browser speech support in expanded chat | `src/app/components/chat-page/chat-page.component.ts` | Expanded dictation |
+| `EMBEDDED_VOICE_STATE` | Keep voice state within the originating window | `src/app/main/app.component.ts` | Voice state |
+| `EMBEDDED_VOICE_CONTROLS_START/END` | Manage microphone, playback and cleanup | `src/app/main/app.component.ts` | Voice interaction |
+| `VOICE_CHAT_SUBMISSION` | Send speech without replacing the text draft | `src/app/main/app.component.ts` | Voice submissions |
+| `VOICE_MODE_LAUNCHER` | Switch between embedded text and voice modes | `src/app/main/app.component.html` | Voice entry |
+| `EMBEDDED_VOICE_VIEW_START/END` | Voice orb, transcript and microphone controls | `src/app/main/app.component.html` | Voice interface |
+| `EMBEDDED_VOICE_STYLES_START/END` | Orb animation and voice layout | `src/app/main/app.component.css` | Voice appearance |
 | `NIGHT_EMBEDDED_VOICE` | Voice guidance contrast in night mode | `src/night-theme.css` | Night voice styling |
 | `ONE_SHOT_VOICE_TESTS` | Test completed, cancelled and failed capture | `scripts/speech-recognition.test.mjs` | Voice regression tests |
 
@@ -95,20 +112,20 @@ Every important section in your code has a **marker comment**:
 
 | Marker | Purpose | File | Edit For |
 |--------|---------|------|----------|
-| `BACKEND_ENDPOINT_CONFIG_START/END` | Validate and resolve configured backend URLs | `src/app/backend-config.ts` | API URL validation |
-| `PROFILE_BACKEND_CONFIG` | Store the profile and resolved embedded chat endpoints | `src/app/app.component.ts` | Embedded chat configuration |
-| `WEBMCP_ENDPOINTS` | Separate chat, catalog and context URLs | `src/app/webmcp-chat.ts` | Embedded chat routes |
-| `EXPANDED_CHAT_BACKEND` | Resolve the expanded chat endpoint | `src/app/chat-page.component.ts` | Expanded chat configuration |
-| `ROUTE_BACKEND_CONFIG_START/END` | Resolve verification, content and assessment endpoints | `src/app/app.routes.ts` | Route API calls |
-| `ESSAY_BACKEND_ENDPOINTS_START/END` | Select essay ingestion endpoints | `src/app/essay-editor.component.ts` | Essay ingestion |
-| `SHAYARI_BACKEND_ENDPOINTS_START/END` | Select shayari ingestion endpoints | `src/app/shayari-editor.component.ts` | Shayari ingestion |
-| `AUTH_BACKEND_ENDPOINTS_START/END` | Resolve heartbeat and logout endpoints | `src/app/verified-user.service.ts` | Session API calls |
+| `BACKEND_ENDPOINT_CONFIG_START/END` | Validate and resolve configured backend URLs | `src/app/utility/backend-config.ts` | API URL validation |
+| `PROFILE_BACKEND_CONFIG` | Store the profile and resolved embedded chat endpoints | `src/app/main/app.component.ts` | Embedded chat configuration |
+| `WEBMCP_ENDPOINTS` | Separate chat, catalog and context URLs | `src/app/utility/webmcp-chat.ts` | Embedded chat routes |
+| `EXPANDED_CHAT_BACKEND` | Resolve the expanded chat endpoint | `src/app/components/chat-page/chat-page.component.ts` | Expanded chat configuration |
+| `ROUTE_BACKEND_CONFIG_START/END` | Resolve verification, content and assessment endpoints | `src/app/components/verification-dialog/verification-dialog.component.ts` (start), `src/app/components/dummy-page/dummy-page.component.ts` (end) | Route API calls |
+| `ESSAY_BACKEND_ENDPOINTS_START/END` | Select essay ingestion endpoints | `src/app/components/essay-editor/essay-editor.component.ts` | Essay ingestion |
+| `SHAYARI_BACKEND_ENDPOINTS_START/END` | Select shayari ingestion endpoints | `src/app/components/shayari-editor/shayari-editor.component.ts` | Shayari ingestion |
+| `AUTH_BACKEND_ENDPOINTS_START/END` | Resolve heartbeat and logout endpoints | `src/app/services/verified-user.service.ts` | Session API calls |
 | `BACKEND_CONFIG_TESTS` | Validate profile URL resolution | `scripts/backend-config.test.mjs` | Configuration tests |
 | `CONFIGURED_MCP_ROUTES_TEST` | Verify each configured MCP route | `scripts/webmcp-chat.test.mjs` | Chat configuration tests |
 | `ESSAY_CONFIG_TEST_FIXTURE` | Supply configured essay routes in tests | `scripts/essay-ingest.test.mjs` | Essay tests |
 | `SHAYARI_CONFIG_TEST_FIXTURE` | Supply configured shayari routes in tests | `scripts/shayari-ingest.test.mjs` | Shayari tests |
 | `AUTH_CONFIG_TEST_FIXTURE` | Supply configured authentication routes in tests | `scripts/shayari-auth.test.mjs` | Authentication tests |
-| `CHAT_CONNECTION_DIAGNOSTICS` | Explain browser-hidden network and CORS errors | `src/app/webmcp-chat.ts` | Chat connection errors |
+| `CHAT_CONNECTION_DIAGNOSTICS` | Explain browser-hidden network and CORS errors | `src/app/utility/webmcp-chat.ts` | Chat connection errors |
 | `CHAT_CONNECTION_DIAGNOSTICS_TEST` | Verify connection and unreadable-response errors | `scripts/webmcp-chat.test.mjs` | Chat error tests |
 
 ### Static generation (`scripts/generate-static.mjs`)
@@ -123,17 +140,17 @@ Every important section in your code has a **marker comment**:
 
 | Marker | Purpose | File | Edit For |
 |--------|---------|------|----------|
-| `WEBMCP_CHAT_PROTOCOL_START/END` | Backend turn loop and in-memory tool execution ledger | `src/app/webmcp-chat.ts` | Chat protocol and retry safety |
-| `CHAT_TOOL_DISCOVERY` | Lists registered tools in the current document | `src/app/browser-tools.ts` | Tool availability |
-| `EMBEDDED_AGENT_STATE` | Keeps embedded chat credentials and pending calls local | `src/app/app.component.ts` | Embedded chat state |
-| `EMBEDDED_AGENT_RETRY_START/END` | Retries or cancels an uncertain chat request | `src/app/app.component.ts` | Recovery behavior |
-| `AGENT_WINDOW_CLOSURE` | Releases the expanded composer when the portfolio window leaves | `src/app/app.component.ts` | Cross-window recovery |
-| `EMBEDDED_AGENT_RETRY` | Retry and cancel controls | `src/app/app.component.html` | Recovery UI |
-| `EXPANDED_CHAT_AGENT_NOTICE` | Explains separate chat context and recovery | `src/app/chat-page.component.html` | Expanded chat guidance |
+| `WEBMCP_CHAT_PROTOCOL_START/END` | Backend turn loop and in-memory tool execution ledger | `src/app/utility/webmcp-chat.ts` | Chat protocol and retry safety |
+| `CHAT_TOOL_DISCOVERY` | Lists registered tools in the current document | `src/app/services/browser-tools.ts` | Tool availability |
+| `EMBEDDED_AGENT_STATE` | Keeps embedded chat credentials and pending calls local | `src/app/main/app.component.ts` | Embedded chat state |
+| `EMBEDDED_AGENT_RETRY_START/END` | Retries or cancels an uncertain chat request | `src/app/main/app.component.ts` | Recovery behavior |
+| `AGENT_WINDOW_CLOSURE` | Releases the expanded composer when the portfolio window leaves | `src/app/main/app.component.ts` | Cross-window recovery |
+| `EMBEDDED_AGENT_RETRY` | Retry and cancel controls | `src/app/main/app.component.html` | Recovery UI |
+| `EXPANDED_CHAT_AGENT_NOTICE` | Explains separate chat context and recovery | `src/app/components/chat-page/chat-page.component.html` | Expanded chat guidance |
 | `WEBMCP_CHAT_TESTS` | Tests protocol, credentials and replay safety | `scripts/webmcp-chat.test.mjs` | Agent regression tests |
 | `NIGHT_CHAT_COMPOSER` | Keeps embedded chat input readable in night mode | `src/night-theme.css` | Night-mode composer colors |
 
-### TypeScript Component (`src/app/app.component.ts`)
+### TypeScript Component (`src/app/main/app.component.ts`)
 
 | Marker | Purpose | Edit For | Line ~ |
 |--------|---------|----------|--------|
@@ -153,14 +170,14 @@ Every important section in your code has a **marker comment**:
 | `THEME_INITIALIZATION_AND_APPLICATION` | Theme detection & storage | Theme persistence | ~615 |
 | `CHAT_SYSTEM_END` | Chat API integration | Chat behavior | ~760 |
 
-### Project routes (`src/app/app.routes.ts`)
+### Project page (`src/app/components/project-list/project-list.component.ts`)
 
 | Marker | Purpose | Edit For |
 |--------|---------|----------|
 | `PROJECT_MEDIA_LAZY` | Lazy-load project gallery images | Gallery markup |
 | `PROJECT_MEDIA_OBSERVER_START/END` | Prepare animated previews near the viewport | Gallery loading behavior |
 
-### HTML Template (`src/app/app.component.html`)
+### HTML Template (`src/app/main/app.component.html`)
 
 | Marker | Purpose | Edit For | Line ~ |
 |--------|---------|----------|--------|
@@ -209,13 +226,13 @@ Every important section in your code has a **marker comment**:
 JSON Files (Content)
     ↓
     Loaded by TypeScript Component
-    (src/app/app.component.ts - See MARKER: DATA_LOADING_SECTION)
+    (src/app/main/app.component.ts - See MARKER: DATA_LOADING_SECTION)
     ↓
     Displayed in HTML Template
-    (src/app/app.component.html - See specific MARKER)
+    (src/app/main/app.component.html - See specific MARKER)
     ↓
     Styled by CSS
-    (src/styles.css, src/app/app.component.css)
+    (src/styles.css, src/app/main/app.component.css)
 ```
 
 **Key:** To update content, usually edit JSON files, not code!

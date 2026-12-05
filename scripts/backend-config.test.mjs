@@ -8,7 +8,7 @@ import ts from 'typescript';
 // MARKER: BACKEND_CONFIG_TESTS - Validate configured routes and reject unsafe origins
 const read = path => readFileSync(fileURLToPath(new URL(path, import.meta.url)), 'utf8');
 const exports = {};
-vm.runInNewContext(ts.transpileModule(read('../src/app/backend-config.ts'), {
+vm.runInNewContext(ts.transpileModule(read('../src/app/utility/backend-config.ts'), {
   compilerOptions: { module: ts.ModuleKind.CommonJS }
 }).outputText, { exports, URL });
 const profile = JSON.parse(read('../src/assets/profile/profile.json'));

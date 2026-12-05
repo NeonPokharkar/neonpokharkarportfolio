@@ -1,8 +1,8 @@
 import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { VerifiedUserService } from './verified-user.service';
-import { backendUrl, BackendEndpoint } from './backend-config';
-import { bundledAsset } from './bundled-assets';
+import { VerifiedUserService } from '../../services/verified-user.service';
+import { backendUrl, BackendEndpoint } from '../../utility/backend-config';
+import { bundledAsset } from '../../utility/bundled-assets';
 
 export interface EssayEditorRecord {
   slug: string;

@@ -7,6 +7,7 @@ import { backendUrl } from '../../utility/backend-config';
 import { bundledAsset } from '../../utility/bundled-assets';
 import { VerificationDialogComponent } from '../verification-dialog/verification-dialog.component';
 import { PageContent, LinksManifest, CardsManifest, ProfileManifest, EducationEntry, EducationManifest, ExperienceEntry, ExperienceManifest } from '../../utility/route-shared';
+import { safeApiError, safeErrorDetail } from '../../utility/safe-error';
 
 // MARKER: DUMMY_PAGE_COMPONENT - Route component extracted from the route configuration
 @Component({
@@ -537,7 +538,7 @@ export class DummyPageComponent {
       const manifest = bundledAsset(source) as CardsManifest;
       this.pageCards = manifest.cards;
     } catch (error) {
-      console.error('Could not load bundled page cards.', error);
+      console.error('Could not load bundled page cards.', safeErrorDetail(error));
     }
   }
 
@@ -545,7 +546,7 @@ export class DummyPageComponent {
     try {
       this.profile = bundledAsset(source) as ProfileManifest;
     } catch (error) {
-      console.error('Could not load bundled profile.', error);
+      console.error('Could not load bundled profile.', safeErrorDetail(error));
       this.profile = null;
     }
   }
@@ -611,9 +612,8 @@ export class DummyPageComponent {
 
       firm.qualitativeAssessment = assessment;
     } catch (error: unknown) {
-      this.qualitativeAssessmentErrors[firm.firm] = error instanceof Error
-        ? `AI assessment could not be refreshed. ${error.message}`
-        : 'AI assessment could not be refreshed.';
+      // MARKER: ASSESSMENT_URL_FREE_FAILURE - Show the HTTP status without raw API errors
+      this.qualitativeAssessmentErrors[firm.firm] = safeApiError(error, 'AI assessment could not be refreshed');
     } finally {
       this.qualitativeAssessmentLoading = '';
     }
@@ -699,9 +699,7 @@ export class DummyPageComponent {
       this.phoneRevealed = true;
       this.phoneError = '';
     } catch (error: unknown) {
-      this.phoneError = error instanceof Error
-        ? `The request could not be saved: ${error.message}`
-        : 'The request could not be saved in this browser.';
+      this.phoneError = 'The request could not be saved in this browser.';
     }
   }
 }

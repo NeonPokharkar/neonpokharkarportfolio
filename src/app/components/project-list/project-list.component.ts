@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../../utility/safe-error';
 import { AfterViewInit, Component, ElementRef, OnDestroy, QueryList, ViewChildren } from '@angular/core';
 import { BrowserTools, stringArgument } from '../../services/browser-tools';
 import { bundledAsset } from '../../utility/bundled-assets';
@@ -290,7 +291,7 @@ export class ProjectListComponent implements AfterViewInit, OnDestroy {
       }
     } catch (error) {
       if (!this.mediaAbort.signal.aborted) {
-        console.error(`Animated project preview could not be loaded: ${photo}`, error);
+        console.error('Animated project preview could not be loaded.', safeErrorDetail(error));
         this.mediaLoadError = 'Some animated project previews could not be loaded.';
       }
     }
@@ -354,7 +355,7 @@ export class ProjectListComponent implements AfterViewInit, OnDestroy {
       this.projects = manifest.projects;
     } catch (error) {
       if (!this.mediaAbort.signal.aborted) {
-        console.error('Projects could not be loaded.', error);
+        console.error('Projects could not be loaded.', safeErrorDetail(error));
         this.loadError = 'Projects could not be loaded right now.';
       }
     }
@@ -373,7 +374,7 @@ export class ProjectListComponent implements AfterViewInit, OnDestroy {
 
     const durationMs = this.gifDurations.get(this.activeGif);
     if (durationMs === undefined) {
-      throw new Error(`Missing playback duration for animated project image: ${this.activeGif}`);
+      throw new Error('Missing playback duration for animated project image.');
     }
 
     this.gifRotation = setTimeout(() => {
@@ -413,7 +414,7 @@ export class ProjectListComponent implements AfterViewInit, OnDestroy {
   private async createGifPoster(photo: string): Promise<{ poster: string; durationMs: number; url: string }> {
     const response = await fetch(photo, { signal: this.mediaAbort.signal });
     if (!response.ok) {
-      throw new Error(`Could not load animated project image: ${photo}`);
+      throw new Error(`Could not load animated project image (HTTP ${response.status}).`);
     }
 
     const imageBlob = await response.blob();
@@ -430,7 +431,7 @@ export class ProjectListComponent implements AfterViewInit, OnDestroy {
             canvas.height = image.naturalHeight;
             const context = canvas.getContext('2d');
             if (!context) {
-              reject(new Error(`Could not create a preview for ${photo}.`));
+              reject(new Error('Could not create an animated image preview.'));
               return;
             }
 
@@ -441,7 +442,7 @@ export class ProjectListComponent implements AfterViewInit, OnDestroy {
             reject(error);
           }
         };
-        image.onerror = () => reject(new Error(`Could not load animated project image: ${photo}`));
+        image.onerror = () => reject(new Error('Could not load animated project image.'));
         image.src = imageUrl;
       });
 

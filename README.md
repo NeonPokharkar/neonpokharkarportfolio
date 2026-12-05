@@ -47,6 +47,10 @@ expanded chat uses `intelliChat`; embedded chat uses `mcpChat`, `mcpChatTools`
 and `mcpChatContext`. Changing the backend origin also requires updating the
 site's CSP `connect-src` allowlist and the backend's CORS settings.
 
+Application error messages and logs omit URLs and untrusted exception details.
+Browser-generated network errors and the developer tools network panel may still
+show request URLs; this is controlled by the browser.
+
 The site registers browser tools with WebMCP when `document.modelContext` is
 available. They cover public portfolio search and details, page and section
 navigation, project links, theme, chat, sign-in, and resume actions. Project,

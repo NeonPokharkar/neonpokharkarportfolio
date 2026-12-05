@@ -1,3 +1,4 @@
+import { safeErrorDetail } from './safe-error';
 import { createChatCoordinatorWorker } from './trusted-script-url';
 import type { SharedWebMcpState } from './webmcp-chat';
 
@@ -38,7 +39,7 @@ export function clearLegacyChatSnapshots(): void {
     sessionStorage.removeItem('aditya_chat_summary');
     sessionStorage.removeItem('aditya_chat_last_conv');
   } catch (error) {
-    console.warn('Could not clear previous chat snapshots from session storage.', error);
+    console.warn('Could not clear previous chat snapshots from session storage.', safeErrorDetail(error));
   }
 }
 
@@ -99,7 +100,7 @@ export function createChatSessionChannel(
       if (!request) return;
       pending.delete(message['id']);
       clearTimeout(request.timer);
-      if (typeof message['error'] === 'string') request.reject(new Error(message['error']));
+      if (typeof message['error'] === 'string') request.reject(new Error('The chat request no longer owns this session.'));
       else request.resolve(message);
     }
   };

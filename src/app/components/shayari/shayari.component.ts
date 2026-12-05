@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../../utility/safe-error';
 import { AfterViewInit, Component, effect, ElementRef, OnDestroy, QueryList, ViewChild, ViewChildren } from '@angular/core';
 import { Meta } from '@angular/platform-browser';
 import { VerifiedUserService } from '../../services/verified-user.service';
@@ -327,7 +328,7 @@ export class ShayariComponent implements AfterViewInit, OnDestroy {
       if (controller.signal.aborted) {
         return;
       }
-      console.error('Could not load shayari.', error);
+      console.error('Could not load shayari.', safeErrorDetail(error));
       this.loadError = 'Shayari could not be loaded right now.';
     } finally {
       if (this.loadController === controller) {

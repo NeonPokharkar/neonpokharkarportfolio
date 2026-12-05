@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../../utility/safe-error';
 import { Component, effect, ElementRef, EventEmitter, OnDestroy, Output, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { VerifiedUserService } from '../../services/verified-user.service';
@@ -299,7 +300,7 @@ export class ShayariEditorComponent implements OnDestroy {
       if (!this.isCurrentSession(token) || this.verifiedUser.shayariOtpRequest() !== requestId) {
         return;
       }
-      console.error('Could not request a Shayari OTP.', error);
+      console.error('Could not request a Shayari OTP.', safeErrorDetail(error));
       this.otpError = 'The code could not be confirmed as sent. Please request another after the cooldown.';
     } finally {
       this.busy = false;
@@ -376,7 +377,7 @@ export class ShayariEditorComponent implements OnDestroy {
       if (!this.isCurrentSession(token)) {
         return;
       }
-      console.error('Could not confirm Shayari ingestion.', error);
+      console.error('Could not confirm Shayari ingestion.', safeErrorDetail(error));
       this.otpExpiresAt = 0;
       this.otp = '';
       this.otpError = 'Submission could not be confirmed and may have succeeded. Check the refreshed Shayari list before retrying with a new code to avoid a duplicate.';

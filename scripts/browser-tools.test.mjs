@@ -14,6 +14,7 @@ function load(path, globals = {}) {
   vm.runInNewContext(compiled, {
     exports, AbortController, console, setTimeout, clearTimeout,
     require: name => {
+      if (name === '../utility/safe-error') return { safeErrorDetail: () => 'Details withheld.' };
       if (name === '@angular/core') {
         return { Injectable: () => value => value };
       }

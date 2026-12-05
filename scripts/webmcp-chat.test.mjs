@@ -88,6 +88,22 @@ test('reports browser network failures and non-JSON server responses separately'
   await assert.rejects(invalid.client.start('Hello'), /unreadable response \(HTTP 503\)/);
 });
 
+// MARKER: WEBMCP_URL_FREE_FAILURE_TEST - Never echo backend-supplied URLs in error fields
+test('does not expose URLs in HTTP and failed-turn error codes', async () => {
+  const http = harness([new Response(JSON.stringify({
+    detail: { code: 'https://example.test/private', message: 'https://example.test/private' }
+  }), { status: 503 })]);
+  await assert.rejects(http.client.start('Hello'), error =>
+    error.message === 'Chat request failed (HTTP 503).' && error.retryable);
+
+  const failed = harness([response(catalog), response({ context: 'secret', expires_in: 3600 }), response({
+    turn_id: 'turn-1', conversation_id: 'conversation-1', status: 'failed',
+    error: { code: 'https://example.test/private', message: 'https://example.test/private' }
+  })]);
+  await assert.rejects(failed.client.start('Hello'), error =>
+    error.message === 'The AI could not finish this request. Please try a new message.');
+});
+
 // MARKER: SHARED_AGENT_HANDOFF_TESTS - Preserve context and prevent replay after an interrupted action
 test('another tab resumes the same anonymous conversation without replaying a completed action', async () => {
   const first = harness([response(catalog), response({ context: 'secret', expires_in: 3600 }), response(call()), new Error('network')]);

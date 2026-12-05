@@ -36,7 +36,10 @@ export function speechRecognitionError(error: string): string {
   }
   if (error === 'no-speech') return 'No speech was detected. Try again.';
   if (error === 'audio-capture') return 'No microphone was found. Check your microphone and try again.';
-  return `Voice input failed (${error}). Please try again.`;
+  // MARKER: SPEECH_URL_FREE_FAILURE - Only show recognized browser error codes
+  return ['aborted', 'network', 'bad-grammar', 'language-not-supported'].includes(error)
+    ? `Voice input failed (${error}). Please try again.`
+    : 'Voice input failed. Please try again.';
 }
 // MARKER: SPEECH_RECOGNITION_SHARED_END
 

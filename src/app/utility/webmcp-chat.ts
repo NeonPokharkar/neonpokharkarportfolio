@@ -509,7 +509,8 @@ export class WebMcpChat {
       }
       const signIn = code === 'chat_authentication_required' || code === 'sign_in_required' || code === 'invalid_session';
       throw new WebMcpChatError(
-        signIn ? 'Please sign in to continue chatting.' : `Chat request failed (${code || `HTTP ${response.status}`}).`,
+        // MARKER: CHAT_URL_FREE_FAILURE - Never display untrusted backend error codes or messages
+        signIn ? 'Please sign in to continue chatting.' : `Chat request failed (HTTP ${response.status}).`,
         response.status >= 500 || response.status === 429, signIn, code === 'invalid_session'
       );
     }

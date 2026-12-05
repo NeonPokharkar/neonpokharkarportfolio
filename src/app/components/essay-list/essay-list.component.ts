@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../../utility/safe-error';
 import { Component, effect, OnDestroy, ViewChild } from '@angular/core';
 import { Router, RouterLink } from '@angular/router';
 import { VerifiedUserService } from '../../services/verified-user.service';
@@ -136,7 +137,7 @@ export class EssayListComponent implements OnDestroy {
       this.refreshList();
     } catch (error: unknown) {
       if (!this.destroyed) {
-        console.error('Could not load the public essay index.', error);
+        console.error('Could not load the public essay index.', safeErrorDetail(error));
         this.loadError = 'Essays could not be loaded right now.';
       }
     }
@@ -176,7 +177,7 @@ export class EssayListComponent implements OnDestroy {
       }
     } catch (error: unknown) {
       if (!controller.signal.aborted && !this.destroyed) {
-        console.error('Could not load authenticated essays.', error);
+        console.error('Could not load authenticated essays.', safeErrorDetail(error));
         this.authLoadError = 'Additional essays could not be loaded right now.';
       }
     } finally {

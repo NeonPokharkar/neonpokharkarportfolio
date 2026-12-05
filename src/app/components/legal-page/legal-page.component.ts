@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../../utility/safe-error';
 import { Component, OnDestroy } from '@angular/core';
 import { ActivatedRoute } from '@angular/router';
 import { Meta, Title } from '@angular/platform-browser';
@@ -136,7 +137,7 @@ export class LegalPageComponent implements OnDestroy {
       this.meta.updateTag({ name: 'description', content: document.description });
       this.title.setTitle(`${document.title} ${document.accent} | Aditya Pokharkar`);
     } catch (error: unknown) {
-      console.error('Could not load the legal document.', error);
+      console.error('Could not load the legal document.', safeErrorDetail(error));
       this.loadError = 'This document is unavailable right now. Please try again later.';
     }
   }

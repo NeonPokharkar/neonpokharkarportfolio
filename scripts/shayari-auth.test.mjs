@@ -108,6 +108,7 @@ function createBrowser({ heartbeatMessageDelay = 0 } = {}) {
       console: { error() {} },
       require(name) {
         if (name === '../utility/backend-config') return backendConfig;
+        if (name === '../utility/safe-error') return { safeErrorDetail: () => 'Details withheld.' };
         if (name === '../utility/bundled-assets') return { bundledAsset: () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
           authHeartbeat: '/auth/heartbeat', authLogout: '/auth/logout'
         } }) };

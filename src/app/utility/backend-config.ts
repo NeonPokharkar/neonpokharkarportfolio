@@ -10,11 +10,11 @@ export function backendUrl(profile: unknown, endpoint: BackendEndpoint): URL {
       typeof profile.backendBaseUri !== 'string' || !('backendEndpoints' in profile) ||
       !profile.backendEndpoints || typeof profile.backendEndpoints !== 'object' ||
       !(endpoint in profile.backendEndpoints)) {
-    throw new Error(`Invalid API configuration: ${endpoint}.`);
+    throw new Error('Invalid API configuration: endpoint.');
   }
   const path = (profile.backendEndpoints as Record<string, unknown>)[endpoint];
   if (typeof path !== 'string' || !/^\/(?!\/)[^\\?#]*$/.test(path)) {
-    throw new Error(`Invalid API configuration: ${endpoint}.`);
+    throw new Error('Invalid API configuration: endpoint.');
   }
   let base: URL;
   try {
@@ -28,7 +28,7 @@ export function backendUrl(profile: unknown, endpoint: BackendEndpoint): URL {
   }
   const url = new URL(path, base);
   if (url.origin !== base.origin) {
-    throw new Error(`Invalid API configuration: ${endpoint}.`);
+    throw new Error('Invalid API configuration: endpoint.');
   }
   return url;
 }

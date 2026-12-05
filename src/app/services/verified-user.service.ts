@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../utility/safe-error';
 import { Injectable, signal } from '@angular/core';
 import { backendUrl } from '../utility/backend-config';
 import { bundledAsset } from '../utility/bundled-assets';
@@ -116,7 +117,7 @@ export class VerifiedUserService {
         this.channel.postMessage({ type: 'request', tabId: this.tabId } satisfies SessionMessage);
         window.setTimeout(() => this.sessionReady.set(true), 500);
       } catch (error) {
-        console.error('Could not initialize session coordination.', error);
+        console.error('Could not initialize session coordination.', safeErrorDetail(error));
         this.sessionReady.set(true);
       }
     } else {
@@ -200,7 +201,7 @@ export class VerifiedUserService {
         throw new Error('Logout endpoint returned an invalid response.');
       }
     } catch (error) {
-      console.error('Could not revoke the signed-out session.', error);
+      console.error('Could not revoke the signed-out session.', safeErrorDetail(error));
       if (!this.session) {
         this.notice.set('You are signed out here, but server logout could not be confirmed.');
       }
@@ -272,7 +273,7 @@ export class VerifiedUserService {
         update();
       }
     } catch (error) {
-      console.error('Could not coordinate Shayari ingestion.', error);
+      console.error('Could not coordinate Shayari ingestion.', safeErrorDetail(error));
       if (this.session?.id === sessionId) {
         const state: ShayariIngestState = { sessionId, failures: 0, blocked: 'coordination', revision: Number.MAX_SAFE_INTEGER };
         this.ingestStatus.set(state);
@@ -312,7 +313,7 @@ export class VerifiedUserService {
     try {
       this.ingestStatus.set(this.channel ? this.readShayariIngestState(session.id) : null);
     } catch (error) {
-      console.error('Could not read Shayari ingestion state.', error);
+      console.error('Could not read Shayari ingestion state.', safeErrorDetail(error));
       this.ingestStatus.set({ sessionId: session.id, failures: 0, blocked: 'coordination', revision: Number.MAX_SAFE_INTEGER });
     }
     this.notice.set('');
@@ -479,13 +480,13 @@ export class VerifiedUserService {
           this.retryAfter = retryAfter;
           this.renewalError.set('Session renewal is temporarily unavailable. The site will retry while you are active.');
           this.broadcast({ type: 'heartbeat-error', sessionId: session.id, retryAfter });
-          console.error('Could not renew the session.', error);
+          console.error('Could not renew the session.', safeErrorDetail(error));
         } finally {
           clearTimeout(timer);
         }
       });
     } catch (error) {
-      console.error('Could not coordinate session renewal.', error);
+      console.error('Could not coordinate session renewal.', safeErrorDetail(error));
       this.retryAfter = Date.now() + heartbeatRetryDelay;
       this.renewalError.set('Session renewal could not be coordinated. You may need to sign in again.');
     } finally {
@@ -537,7 +538,7 @@ export class VerifiedUserService {
         this.applyHeartbeatState(state);
       }
     } catch (error) {
-      console.error('Could not read the shared session renewal state.', error);
+      console.error('Could not read the shared session renewal state.', safeErrorDetail(error));
       this.renewalError.set('Session renewal could not be coordinated. You may need to sign in again.');
     }
   }

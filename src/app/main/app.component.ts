@@ -13,6 +13,7 @@ import { registerPortfolioTools } from '../utility/portfolio-browser-tools';
 import { findPortfolioContent, readPortfolioContent } from '../utility/portfolio-tool-content';
 import { OneShotVoiceCapture } from '../utility/speech-recognition';
 import { bundledAsset } from '../utility/bundled-assets';
+import { safeApiError, safeErrorDetail } from '../utility/safe-error';
 
 // MARKER: INTERFACES_SECTION - Data structure definitions for portfolio content
 interface PortfolioItem {
@@ -490,7 +491,7 @@ export class AppComponent implements OnDestroy {
         company: `${entry.detail} ${entry.metric ?? ''}`.trim()
       }));
     } catch (error) {
-      console.error('Could not load bundled home content.', error);
+      console.error('Could not load bundled home content.', safeErrorDetail(error));
     }
 
   }
@@ -518,7 +519,7 @@ export class AppComponent implements OnDestroy {
         context: backendUrl(profile, 'mcpChatContext').href
       };
     } catch (error) {
-      console.error('Could not load profile configuration.', error);
+      console.error('Could not load profile configuration.', safeErrorDetail(error));
       this.chatError = 'Could not load the AI chat configuration.';
     }
   }
@@ -572,21 +573,22 @@ export class AppComponent implements OnDestroy {
       } else if (response.status === 503) {
         this.resumeEmailError = 'Resume generation or email delivery is unavailable. Delivery may be uncertain; check your inbox before trying again.';
       } else if (!response.ok) {
-        this.resumeEmailError = result.detail || `The resume email request failed (HTTP ${response.status}).`;
+        // MARKER: RESUME_URL_FREE_FAILURE - Do not expose backend-provided error details
+        this.resumeEmailError = `The resume email request failed (HTTP ${response.status}).`;
       } else if (result.sent === true) {
         this.resumeEmailMessage = 'Resume emailed to your verified Google address. Check your inbox.';
       } else {
-        this.resumeEmailError = result.detail || 'The server did not confirm that your resume was emailed.';
+        this.resumeEmailError = 'The server did not confirm that your resume was emailed.';
       }
     } catch (error) {
-      console.error('Resume email request failed.', error);
+      console.error('Resume email request failed.', safeErrorDetail(error));
       this.resumeEmailError = 'Could not confirm whether the resume request completed. Check your inbox before trying again.';
     } finally {
       this.resumeEmailSending = false;
     }
   }
 
-  private async readResumeEmailResponse(response: Response): Promise<{ sent?: boolean; detail?: string }> {
+  private async readResumeEmailResponse(response: Response): Promise<{ sent?: boolean }> {
     let payload: unknown;
     try {
       payload = await response.json();
@@ -597,8 +599,7 @@ export class AppComponent implements OnDestroy {
       return {};
     }
     return {
-      sent: 'sent' in payload && typeof payload.sent === 'boolean' ? payload.sent : undefined,
-      detail: 'detail' in payload && typeof payload.detail === 'string' ? payload.detail : undefined
+      sent: 'sent' in payload && typeof payload.sent === 'boolean' ? payload.sent : undefined
     };
   }
 
@@ -614,7 +615,7 @@ export class AppComponent implements OnDestroy {
       const resumeBlob = await this.generateResumePdf(resumeProfile, experience.experience, education.education);
       this.resumeDownloadUrl = URL.createObjectURL(resumeBlob);
     } catch (error) {
-      console.error('Resume generation failed.', error);
+      console.error('Resume generation failed.', safeErrorDetail(error));
       this.resumeError = 'The generated resume is unavailable. The existing resume remains available to download.';
     }
   }
@@ -1113,7 +1114,7 @@ export class AppComponent implements OnDestroy {
       }
       return questions;
     } catch (error) {
-      console.error('Could not load contextual questions.', error);
+      console.error('Could not load contextual questions.', safeErrorDetail(error));
       return null;
     }
   }
@@ -1173,7 +1174,7 @@ export class AppComponent implements OnDestroy {
     const genericQuestions = shuffle(render(group.generic)).filter((question) => !itemQuestions.includes(question));
     const questions = shuffle([...itemQuestions, ...genericQuestions].slice(0, 5));
     if (questions.length < 5) {
-      console.error(`Not enough distinct contextual questions for "${key}".`);
+      console.error('Not enough distinct contextual questions for the selected category.');
       this.contextStatus = 'Could not load enough distinct questions for this content.';
       return;
     }
@@ -1249,7 +1250,7 @@ export class AppComponent implements OnDestroy {
     try {
       window.localStorage.setItem(this.themePreferenceKey, this.themeMode);
     } catch (error) {
-      console.warn('Theme preference could not be saved.', error);
+      console.warn('Theme preference could not be saved.', safeErrorDetail(error));
     }
   }
 
@@ -1263,7 +1264,7 @@ export class AppComponent implements OnDestroy {
     try {
       savedPreference = window.localStorage.getItem(this.themePreferenceKey);
     } catch (error) {
-      console.warn('Theme preference could not be loaded.', error);
+      console.warn('Theme preference could not be loaded.', safeErrorDetail(error));
     }
 
     if (savedPreference === 'day' || savedPreference === 'night') {
@@ -1347,7 +1348,7 @@ export class AppComponent implements OnDestroy {
         this.voiceCapture.cancel();
         this.voiceListening = false;
         this.voiceError = 'Could not stop voice input. Please try again.';
-        console.error('Could not stop voice input.', error);
+        console.error('Could not stop voice input.', safeErrorDetail(error));
       }
       return;
     }
@@ -1367,8 +1368,10 @@ export class AppComponent implements OnDestroy {
       );
     } catch (error) {
       this.voiceListening = false;
-      this.voiceError = error instanceof Error ? error.message : 'Could not start voice input.';
-      console.error('Could not start voice input.', error);
+      this.voiceError = error instanceof Error && error.message === 'Voice input is not supported in this browser. Try a supported browser such as Chrome or Edge.'
+        ? error.message
+        : 'Could not start voice input.';
+      console.error('Could not start voice input.', safeErrorDetail(error));
     }
   }
 
@@ -1415,7 +1418,7 @@ export class AppComponent implements OnDestroy {
       this.voiceUtterance = null;
       this.voiceSpeaking = false;
       this.voiceError = 'Could not play the spoken response. You can read the answer below.';
-      console.error('Could not play the spoken response.', error);
+      console.error('Could not play the spoken response.', safeErrorDetail(error));
     }
   }
   // MARKER: EMBEDDED_VOICE_CONTROLS_END
@@ -1467,9 +1470,9 @@ export class AppComponent implements OnDestroy {
         message => this.zone.run(() => { this.chatCoordinatorReady = false; this.chatError = message; }));
       this.chatSessionSync = channel;
       void channel.ready.then(() => this.zone.run(() => { this.chatCoordinatorReady = true; }))
-        .catch(error => this.zone.run(() => { this.chatError = error instanceof Error ? error.message : 'Shared chat is unavailable.'; }));
-    } catch (error) {
-      this.chatError = error instanceof Error ? error.message : 'Shared chat is unavailable in this browser.';
+        .catch(() => this.zone.run(() => { this.chatError = 'Shared chat is unavailable.'; }));
+    } catch {
+      this.chatError = 'Shared chat is unavailable in this browser.';
     }
   }
 
@@ -1483,9 +1486,9 @@ export class AppComponent implements OnDestroy {
   }
 
   private async acquireEmbeddedAgent(): Promise<WebMcpChat> {
-    if (!this.mcpEndpoints) throw new Error('The AI chat endpoint is not available yet.');
+    if (!this.mcpEndpoints) throw new WebMcpChatError('The AI chat endpoint is not available yet.');
     const channel = this.chatSessionSync;
-    if (!channel || !this.chatCoordinatorReady || this.chatAcquiring) throw new Error('Shared chat is unavailable or already starting a request.');
+    if (!channel || !this.chatCoordinatorReady || this.chatAcquiring) throw new WebMcpChatError('Shared chat is unavailable or already starting a request.');
     this.chatAcquiring = true;
     let acquired: Awaited<ReturnType<ChatSessionChannel['acquire']>>;
     try {
@@ -1493,7 +1496,7 @@ export class AppComponent implements OnDestroy {
     } finally {
       this.chatAcquiring = false;
     }
-    if (!acquired) throw new Error('Another embedded chat is processing a request.');
+    if (!acquired) throw new WebMcpChatError('Another embedded chat is processing a request.');
     this.agentInFlight = true;
     if (acquired.state) this.applyChatSessionState(acquired.state);
     const agent = new WebMcpChat(
@@ -1504,8 +1507,8 @@ export class AppComponent implements OnDestroy {
       async () => {
         try {
           await channel.checkpoint(this.getChatSessionState(), agent.snapshot(this.verifiedUser.getChatSessionId()));
-        } catch (error) {
-          throw new WebMcpChatError(error instanceof Error ? error.message : 'Could not save chat progress.', true);
+        } catch {
+          throw new WebMcpChatError('Could not save chat progress.', true);
         }
       }
     );
@@ -1527,8 +1530,8 @@ export class AppComponent implements OnDestroy {
       if (!channel) throw new Error('The shared chat connection is closed.');
       this.sharedAgentRetryable = agent.canRetry;
       await channel.finish(this.getChatSessionState(), agent.snapshot(this.verifiedUser.getChatSessionId()));
-    } catch (error) {
-      this.chatError = error instanceof Error ? error.message : 'Could not save the shared chat state.';
+    } catch {
+      this.chatError = 'Could not save the shared chat state.';
       channel?.close();
       this.chatCoordinatorReady = false;
     } finally {
@@ -1621,7 +1624,7 @@ export class AppComponent implements OnDestroy {
     try {
       agent = await this.acquireEmbeddedAgent();
     } catch (error) {
-      this.chatError = error instanceof Error ? error.message : 'Could not acquire the shared chat.';
+      this.chatError = error instanceof WebMcpChatError ? error.message : 'Could not acquire the shared chat.';
       return;
     }
     if (agent.canRetry) {
@@ -1669,7 +1672,7 @@ export class AppComponent implements OnDestroy {
     try {
       agent = await this.acquireEmbeddedAgent();
     } catch (error) {
-      this.chatError = error instanceof Error ? error.message : 'Could not acquire the shared chat.';
+      this.chatError = error instanceof WebMcpChatError ? error.message : 'Could not acquire the shared chat.';
       return;
     }
     this.chatBusy = true;
@@ -1693,14 +1696,14 @@ export class AppComponent implements OnDestroy {
     try {
       agent = await this.acquireEmbeddedAgent();
     } catch (error) {
-      this.chatError = error instanceof Error ? error.message : 'Could not acquire the shared chat.';
+      this.chatError = error instanceof WebMcpChatError ? error.message : 'Could not acquire the shared chat.';
       return;
     }
     this.chatBusy = true;
     this.publishChatSessionState();
     try {
       const cancelled = await agent.cancel();
-      this.handleAgentError(new Error(cancelled
+      this.handleAgentError(new WebMcpChatError(cancelled
         ? 'Request cancelled. Any action already started may still have occurred.'
         : 'Request abandoned; the server may still process it. Any action already started may still have occurred.'));
     } catch (error: unknown) {
@@ -1730,7 +1733,10 @@ export class AppComponent implements OnDestroy {
       this.verifiedUser.clear();
     }
     this.chatRequiresSignIn = error instanceof WebMcpChatError && error.signInRequired;
-    this.chatError = error instanceof Error ? error.message : 'The chat request failed.';
+    // MARKER: EMBEDDED_URL_FREE_FAILURE - Only locally constructed agent errors are shown verbatim
+    this.chatError = error instanceof WebMcpChatError
+      ? error.message
+      : safeApiError(error, 'The chat request failed');
     if (!this.canRetryAgent) {
       this.voiceReplyPending = false;
       const message = this.chatMessages[this.pendingAssistantIndex];

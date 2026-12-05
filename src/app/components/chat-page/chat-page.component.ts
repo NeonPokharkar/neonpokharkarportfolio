@@ -10,6 +10,7 @@ import { VerifiedUserService } from '../../services/verified-user.service';
 import { backendUrl } from '../../utility/backend-config';
 import { BrowserSpeechRecognition, getSpeechRecognition, speechRecognitionError } from '../../utility/speech-recognition';
 import { bundledAsset } from '../../utility/bundled-assets';
+import { safeApiError, safeErrorDetail } from '../../utility/safe-error';
 
 const chatMarkdown = new Marked({
   gfm: true,
@@ -110,8 +111,8 @@ export class ChatPageComponent implements OnInit, OnDestroy {
     await this.loadProfile();
     try {
       await this.chatSessionSync?.ready;
-    } catch (error) {
-      this.chatError = error instanceof Error ? error.message : 'Shared chat is unavailable.';
+    } catch {
+      this.chatError = 'Shared chat is unavailable.';
     }
     if (this.destroyed) {
       return;
@@ -145,7 +146,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       }
       this.welcomeContent = content;
     } catch (error) {
-      console.error('Could not load chat welcome content.', error);
+      console.error('Could not load chat welcome content.', safeErrorDetail(error));
       this.welcomeError = 'Could not load the welcome message and suggested questions. You can still type a question below.';
     }
   }
@@ -170,9 +171,9 @@ export class ChatPageComponent implements OnInit, OnDestroy {
         message => this.zone.run(() => { this.chatCoordinatorReady = false; this.chatError = message; }));
       this.chatSessionSync = channel;
       void channel.ready.then(() => this.zone.run(() => { this.chatCoordinatorReady = true; }))
-        .catch(error => this.zone.run(() => { this.chatError = error instanceof Error ? error.message : 'Shared chat is unavailable.'; }));
-    } catch (error) {
-      this.chatError = error instanceof Error ? error.message : 'Shared chat is unavailable in this browser.';
+        .catch(() => this.zone.run(() => { this.chatError = 'Shared chat is unavailable.'; }));
+    } catch {
+      this.chatError = 'Shared chat is unavailable in this browser.';
     }
   }
 
@@ -238,7 +239,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
         await this.sendChatMessage();
       }
     } catch (error) {
-      console.error('Could not submit the initial chat prompt.', error);
+      console.error('Could not submit the initial chat prompt.', safeErrorDetail(error));
       this.chatError = 'Could not submit the question automatically. Please send it manually.';
     }
   }
@@ -296,7 +297,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       this.recognition = null;
       this.voiceListening = false;
       this.voiceError = 'Could not start voice input. Check your microphone and try again.';
-      console.error('Could not start voice input.', error);
+      console.error('Could not start voice input.', safeErrorDetail(error));
     }
   }
 
@@ -373,8 +374,8 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       }
       this.chatInFlight = true;
       if (acquired.state) this.applyChatSessionState(acquired.state);
-    } catch (error) {
-      this.chatError = error instanceof Error ? error.message : 'Could not acquire the shared chat.';
+    } catch {
+      this.chatError = 'Could not acquire the shared chat.';
       this.chatBusy = false;
       return;
     } finally {
@@ -447,17 +448,16 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       if (assistantMessageIndex !== -1) {
         this.chatMessages.splice(assistantMessageIndex, 1);
       }
-      this.chatError = error instanceof Error
-        ? `${error.message} Make sure the API is running at ${this.intelliChatEndpoint} and allows requests from this app.`
-        : `Unable to connect to the AI chat server at ${this.intelliChatEndpoint}.`;
+      // MARKER: EXPANDED_URL_FREE_FAILURE - Keep HTTP status without exposing the endpoint or exception
+      this.chatError = safeApiError(error, 'The AI chat request failed. Check your connection and try again');
       this.publishChatSessionState();
       this.updateConversationScroll();
     } finally {
       this.chatBusy = false;
       try {
         await channel.finish(this.getChatSessionState(), null);
-      } catch (error) {
-        this.chatError = error instanceof Error ? error.message : 'Could not save the shared chat state.';
+      } catch {
+        this.chatError = 'Could not save the shared chat state.';
         channel.close();
         this.chatCoordinatorReady = false;
       } finally {
@@ -522,7 +522,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       await navigator.clipboard.writeText(text);
       this.actionNotice = 'Response copied.';
     } catch (error) {
-      console.error('Failed to copy response.', error);
+      console.error('Failed to copy response.', safeErrorDetail(error));
       this.actionNotice = 'Could not copy the response. Check your browser permissions.';
     }
   }
@@ -541,7 +541,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       this.actionNotice = '';
     } catch (error) {
       if (error instanceof DOMException && error.name === 'AbortError') return;
-      console.error('Failed to share response.', error);
+      console.error('Failed to share response.', safeErrorDetail(error));
       this.actionNotice = 'Could not share the response. Please try again.';
     }
   }

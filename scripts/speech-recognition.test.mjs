@@ -72,3 +72,11 @@ test('reports empty speech and unsupported browsers, and supports stopping', () 
   assert.match(h.errors[0], /No speech was detected/);
   assert.throws(() => harness(false).start(), /not supported/);
 });
+
+// MARKER: SPEECH_URL_FREE_FAILURE_TEST - Discard unrecognized browser error details
+test('does not expose URLs in speech recognition errors', () => {
+  const h = harness();
+  h.start();
+  h.recognition.onerror({ error: 'https://example.test/secret' });
+  assert.equal(h.errors[0], 'Voice input failed. Please try again.');
+});

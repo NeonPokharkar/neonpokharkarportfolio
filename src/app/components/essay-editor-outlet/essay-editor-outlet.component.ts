@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../../utility/safe-error';
 import { AfterViewInit, Component, ComponentRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild, ViewContainerRef } from '@angular/core';
 import { Subscription } from 'rxjs';
 import type { EssayEditorComponent, EssayEditorRecord, EssayEditorSavedEvent } from '../essay-editor/essay-editor.component';
@@ -50,7 +51,7 @@ export class EssayEditorOutletComponent implements AfterViewInit, OnChanges, OnD
       this.subscriptions.add(this.editorRef.instance.cancelled.subscribe(() => this.cancelled.emit()));
     } catch (error: unknown) {
       if (!this.destroyed) {
-        console.error('The essay editor could not be loaded.', error);
+        console.error('The essay editor could not be loaded.', safeErrorDetail(error));
         this.loadError = 'The essay editor could not be loaded. Please try again.';
       }
     }

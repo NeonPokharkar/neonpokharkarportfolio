@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../../utility/safe-error';
 import { Component, effect, HostListener, OnDestroy, ViewChild } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Meta } from '@angular/platform-browser';
@@ -285,7 +286,7 @@ export class EssayPageComponent implements OnDestroy {
       this.meta.updateTag({ property: 'article:published_time', content: result.publishedAt });
     } catch (error) {
       if (!controller.signal.aborted) {
-        console.error('Could not load essay.', error);
+        console.error('Could not load essay.', safeErrorDetail(error));
         this.loadError = 'This essay could not be loaded right now.';
       }
     } finally {

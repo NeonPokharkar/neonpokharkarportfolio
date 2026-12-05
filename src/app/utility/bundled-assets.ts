@@ -32,7 +32,7 @@ const assets: Record<string, unknown> = {
 export function bundledAsset(path: string): unknown {
   const key = path.startsWith('/') ? path.slice(1) : path;
   if (!Object.hasOwn(assets, key)) {
-    throw new Error(`Unknown bundled JSON asset: ${path}`);
+    throw new Error('Unknown bundled JSON asset.');
   }
   return structuredClone(assets[key]);
 }

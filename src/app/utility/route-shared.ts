@@ -194,12 +194,12 @@ export interface VerificationPrompt {
 
 export function shayariDateValue(date: string): number {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
-    throw new Error(`Invalid shayari date: ${date}`);
+    throw new Error('Invalid shayari date.');
   }
   const timestamp = Date.parse(`${date}T00:00:00Z`);
   const parsed = new Date(timestamp);
   if (!Number.isFinite(timestamp) || parsed.toISOString().slice(0, 10) !== date || date.startsWith('0000-')) {
-    throw new Error(`Invalid shayari date: ${date}`);
+    throw new Error('Invalid shayari date.');
   }
   return timestamp;
 }

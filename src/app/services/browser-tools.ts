@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../utility/safe-error';
 import { Injectable, NgZone } from '@angular/core';
 
 type ToolValue = string | Record<string, string>;
@@ -46,29 +47,29 @@ export function validateToolInput(tool: BrowserTool, input: unknown): ToolArgume
   const values = input as Record<string, unknown>;
   for (const required of tool.inputSchema.required ?? []) {
     if (!Object.hasOwn(values, required)) {
-      throw new Error(`Missing tool argument: ${required}.`);
+      throw new Error('Missing tool argument.');
     }
   }
   const result: ToolArguments = {};
   for (const [key, value] of Object.entries(values)) {
     if (!Object.hasOwn(tool.inputSchema.properties, key)) {
-      throw new Error(`Unknown tool argument: ${key}.`);
+      throw new Error('Unknown tool argument.');
     }
     const property = tool.inputSchema.properties[key];
     if (property.type === 'string') {
       if (typeof value !== 'string' || value.length > 2000 ||
           (property.enum && !property.enum.includes(value))) {
-        throw new Error(`Invalid tool argument: ${key}.`);
+        throw new Error('Invalid tool argument.');
       }
       result[key] = value;
     } else {
       if (!value || typeof value !== 'object' || Array.isArray(value)) {
-        throw new Error(`Invalid tool argument: ${key}.`);
+        throw new Error('Invalid tool argument.');
       }
       const entries = Object.entries(value);
       if (entries.length > 25 || entries.some(([name, item]) =>
         name.length > 100 || typeof item !== 'string' || item.length > 2000)) {
-        throw new Error(`Invalid tool argument: ${key}.`);
+        throw new Error('Invalid tool argument.');
       }
       result[key] = Object.fromEntries(entries) as Record<string, string>;
     }
@@ -79,7 +80,7 @@ export function validateToolInput(tool: BrowserTool, input: unknown): ToolArgume
 export function stringArgument(input: ToolArguments, name: string): string {
   const value = input[name];
   if (typeof value !== 'string' || !value.trim()) {
-    throw new Error(`${name} must be a non-empty string.`);
+    throw new Error('Tool argument must be a non-empty string.');
   }
   return value.trim();
 }
@@ -93,7 +94,7 @@ export class BrowserTools {
 
   register(tool: BrowserTool): () => void {
     if (this.tools.has(tool.name)) {
-      throw new Error(`Browser tool already registered: ${tool.name}.`);
+      throw new Error('Browser tool already registered.');
     }
     const controller = new AbortController();
     const guarded: BrowserTool = {
@@ -106,9 +107,9 @@ export class BrowserTools {
     if (context) {
       try {
         Promise.resolve(context.registerTool(guarded, { signal: controller.signal }))
-          .catch((error: unknown) => console.error(`Could not register browser tool ${tool.name}.`, error));
+          .catch((error: unknown) => console.error('Could not register browser tool.', safeErrorDetail(error)));
       } catch (error) {
-        console.error(`Could not register browser tool ${tool.name}.`, error);
+        console.error('Could not register browser tool.', safeErrorDetail(error));
       }
     }
     return () => {
@@ -120,7 +121,7 @@ export class BrowserTools {
   async execute(name: string, input: unknown): Promise<unknown> {
     const tool = this.tools.get(name);
     if (!tool) {
-      throw new Error(`Browser tool is unavailable: ${name}.`);
+      throw new Error('Browser tool is unavailable.');
     }
     return tool.execute(validateToolInput(tool, input));
   }
@@ -149,7 +150,7 @@ export class BrowserTools {
       };
       const timer = setTimeout(() => {
         cleanup();
-        reject(new Error(`Browser tool did not become available: ${name}.`));
+        reject(new Error('Browser tool did not become available.'));
       }, 5000);
       callbacks.add(onReady);
       this.waiters.set(name, callbacks);

@@ -76,6 +76,7 @@ function createEditor() {
       if (name === '@angular/forms') return { FormsModule: class {} };
       if (name === '../../services/verified-user.service') return { VerifiedUserService: class {} };
       if (name === '../../utility/backend-config') return backendConfig;
+      if (name === '../../utility/safe-error') return { safeErrorDetail: () => 'Details withheld.' };
       if (name === '../../utility/bundled-assets') return { bundledAsset: () => ({ backendBaseUri: 'https://example.test', backendEndpoints: {
         shayariIngestOtp: '/ingest/shayari/otp', shayariIngest: '/ingest/shayari'
       } }) };

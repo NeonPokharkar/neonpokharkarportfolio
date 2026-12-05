@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../../utility/safe-error';
 import { Component, ElementRef, EventEmitter, Input, OnChanges, OnDestroy, Output, SimpleChanges, ViewChild, effect } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { VerifiedUserService } from '../../services/verified-user.service';
@@ -376,7 +377,7 @@ export class EssayEditorComponent implements OnChanges, OnDestroy {
       if (!this.isCurrentSession(token) || this.verifiedUser.shayariOtpRequest() !== requestId) {
         return;
       }
-      console.error('Could not request an essay OTP.', error);
+      console.error('Could not request an essay OTP.', safeErrorDetail(error));
       this.otpError = 'The code could not be confirmed as sent. Please wait for the cooldown before trying again.';
     } finally {
       this.busy = false;
@@ -464,7 +465,7 @@ export class EssayEditorComponent implements OnChanges, OnDestroy {
       if (!this.isCurrentSession(token)) {
         return;
       }
-      console.error('Could not confirm essay ingestion.', error);
+      console.error('Could not confirm essay ingestion.', safeErrorDetail(error));
       this.otpExpiresAt = 0;
       this.otp = '';
       this.otpError = 'The save could not be confirmed. It may have succeeded; check the essay list before retrying with a new code.';

@@ -1,3 +1,4 @@
+import { safeErrorDetail } from '../../utility/safe-error';
 import { AfterViewInit, Component, effect, ElementRef, Input, OnDestroy, OnInit, ViewChild } from '@angular/core';
 import { isFriendLookupStatus, isValidFriendDetails, VerifiedUserService } from '../../services/verified-user.service';
 import { loadGoogleIdentity, renderGoogleSignInButton } from '../../utility/google-identity';
@@ -136,7 +137,7 @@ export class VerificationDialogComponent implements OnInit, AfterViewInit, OnDes
         void this.prepareGoogleSignIn();
       }
     } catch (error) {
-      console.error('Could not load verification prompt.', error);
+      console.error('Could not load verification prompt.', safeErrorDetail(error));
       this.promptError = 'Verification could not be loaded. Please try again.';
     }
   }
@@ -190,7 +191,7 @@ export class VerificationDialogComponent implements OnInit, AfterViewInit, OnDes
       });
       this.signInReady = true;
     } catch (error) {
-      console.error('Could not load Google Sign-In.', error);
+      console.error('Could not load Google Sign-In.', safeErrorDetail(error));
       this.verificationError = 'Google Sign-In is unavailable right now. Please try again later.';
     } finally {
       this.preparingSignIn = false;
@@ -283,7 +284,7 @@ export class VerificationDialogComponent implements OnInit, AfterViewInit, OnDes
         window.clearTimeout(timer);
       }
     } catch (error) {
-      console.error('Could not verify Google Sign-In.', error);
+      console.error('Could not verify Google Sign-In.', safeErrorDetail(error));
       this.verificationError = 'Verification is unavailable right now. Please try again later.';
     } finally {
       this.verifying = false;

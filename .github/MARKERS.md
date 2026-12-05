@@ -56,6 +56,22 @@ Every important section in your code has a **marker comment**:
 
 ## 📍 All Markers by File
 
+### URL-free error reporting
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `URL_FREE_ERROR_DETAILS` | Keep only HTTP status from untrusted exceptions | `src/app/utility/safe-error.ts` | Error diagnostics |
+| `BOOTSTRAP_URL_FREE_FAILURE` | Avoid logging raw startup exceptions | `src/main.ts` | Startup errors |
+| `SPEECH_URL_FREE_FAILURE` | Restrict speech errors to known codes | `src/app/utility/speech-recognition.ts` | Voice errors |
+| `CHAT_URL_FREE_FAILURE` | Avoid displaying backend error codes or messages | `src/app/utility/webmcp-chat.ts` | Embedded chat failures |
+| `EMBEDDED_URL_FREE_FAILURE` | Restrict embedded chat errors to safe messages | `src/app/main/app.component.ts` | Embedded chat errors |
+| `EXPANDED_URL_FREE_FAILURE` | Hide endpoints in expanded chat errors | `src/app/components/chat-page/chat-page.component.ts` | Expanded chat errors |
+| `ASSESSMENT_URL_FREE_FAILURE` | Hide API errors in assessment messages | `src/app/components/dummy-page/dummy-page.component.ts` | Assessment errors |
+| `RESUME_URL_FREE_FAILURE` | Avoid displaying backend resume error details | `src/app/main/app.component.ts` | Resume email errors |
+| `URL_FREE_ERROR_TESTS` | Test URL-free exception diagnostics | `scripts/safe-error.test.mjs` | Error regression tests |
+| `WEBMCP_URL_FREE_FAILURE_TEST` | Test untrusted chat failure fields | `scripts/webmcp-chat.test.mjs` | Chat error tests |
+| `SPEECH_URL_FREE_FAILURE_TEST` | Test untrusted speech error details | `scripts/speech-recognition.test.mjs` | Voice error tests |
+
 ### Application organization
 
 | Marker | Purpose | File | Edit For |

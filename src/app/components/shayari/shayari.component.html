@@ -1,0 +1,76 @@
+<!-- MARKER: SHAYARI_TEMPLATE_START - Component template -->
+
+    <main class="shayari-page">
+      <p class="eyebrow"><span class="eyebrow-line"></span> Poetry and shayari</p>
+      <h1>Words I <em>keep.</em></h1>
+      <p class="shayari-intro">A growing collection of shayari, arranged as fragments of feeling, memory, and observation.</p>
+      @if (verifiedUser.ready() && verifiedUser.user()?.isAdmin === true) {
+        @if (!verifiedUser.shayariIngestState()?.blocked || showShayariForm) {
+          <button class="shayari-verify-button shayari-add" type="button" (click)="toggleShayariForm()" [attr.aria-expanded]="showShayariForm" [attr.aria-controls]="editorOpened ? 'shayari-editor' : null">
+            {{ showShayariForm ? 'Close form' : 'Add Shayari' }}
+          </button>
+        }
+        @if (verifiedUser.shayariIngestState()?.blocked; as reason) {
+          <p class="shayari-load-error" role="alert">
+            @if (reason === 'lockout') {
+              Shayari ingestion is locked on the server. An administrator must reset the OTP lock on the server.
+            } @else if (reason === 'forbidden') {
+              This account is not authorized to add shayari. Admin mode is disabled for this session.
+            } @else if (reason === 'coordination') {
+              Admin mode is unavailable because session coordination failed. Check your browser storage settings.
+            } @else {
+              Admin mode is disabled for this session after three unsuccessful verification attempts. The server may also require its OTP lock to be reset.
+            }
+          </p>
+        }
+        @defer (when editorOpened) {
+          <app-shayari-editor [hidden]="!showShayariForm" (refreshRequested)="loadShayari()" />
+        } @error {
+          <p class="shayari-load-error" role="alert">The Shayari form could not be loaded. Please reload the page and try again.</p>
+        }
+      }
+      @if (!verifiedUser.ready()) {
+        <p class="shayari-intro" role="status">Checking your session...</p>
+      } @else if (verifiedUser.user() && loadError) {
+        <p class="shayari-load-error" role="alert">{{ loadError }}</p>
+        <button class="shayari-verify-button" type="button" (click)="loadShayari()">Try again</button>
+      } @else if (verifiedUser.user() && loadingShayari) {
+        <p class="shayari-intro" role="status">Loading shayari...</p>
+      } @else if (verifiedUser.user() && shayari.length === 0) {
+        <p class="shayari-intro">No shayari found.</p>
+      } @else if (verifiedUser.user()) {
+        <label class="shayari-filter">Filter shayari
+          <input type="search" [value]="shayariFilter" (input)="setShayariFilter($event)" placeholder="Search text or date">
+        </label>
+        @if (!filteredShayari.length) {
+          <p role="status">No shayari match this filter.</p>
+        }
+        <div class="shayari-grid" [class.masonry]="masonry">
+          @for (entry of visibleShayari; track $index) {
+            <article
+              class="shayari-card"
+              [class.wide]="entry.columns === 8"
+              [class.compact]="entry.columns === 4"
+              [class.verse-short]="entry.size === 'short'"
+              [class.verse-long]="entry.size === 'long'"
+              [class.accent-orange]="entry.accent === 'orange'"
+              [class.accent-ink]="entry.accent === 'ink'"
+              [class.accent-sand]="entry.accent === 'sand'"
+              [class.accent-rose]="entry.accent === 'rose'">
+              <div #cardContent class="shayari-content">
+                <p>{{ entry.text }}</p>
+                <time>{{ entry.date }}</time>
+              </div>
+            </article>
+          }
+        </div>
+        @if (filteredShayari.length > 5 && !showAllShayari) {
+          <div class="shayari-more">
+            <button type="button" (click)="showAllShayari = true">See more shayari</button>
+          </div>
+        }
+      }
+      <app-verification-dialog context="shayari" />
+    </main>
+
+<!-- MARKER: SHAYARI_TEMPLATE_END -->

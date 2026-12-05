@@ -14,6 +14,8 @@ Then open `http://localhost:4200` in your browser.
 Application code is organized under `src/app/main` (root component and routes),
 `src/app/components` (one folder per page or component), `src/app/services`
 (injectable services), and `src/app/utility` (shared helpers and route types).
+Each component has adjacent TypeScript, HTML, and CSS files. Component-specific
+editor tests live alongside their components; run them with `npm run test:components`.
 
 The Angular build embeds the site's static JSON manifests into its JavaScript
 bundle; the app does not fetch them at runtime. Rebuild and redeploy after

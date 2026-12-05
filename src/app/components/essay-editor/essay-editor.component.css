@@ -1,0 +1,43 @@
+/* MARKER: ESSAY_EDITOR_STYLES_START - Component styles */
+
+    .essay-editor { background: #f7f5f0; border: 1px solid #d8d3ca; color: #1c1b1a; margin: 30px 0; padding: clamp(22px, 4vw, 42px); }
+    .essay-editor h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(30px, 5vw, 44px); letter-spacing: -.05em; margin: 0 0 10px; }
+    .essay-editor > p { color: #716f6a; line-height: 1.6; margin: 0 0 28px; }
+    .essay-editor form { display: grid; gap: 10px; }
+    .essay-editor label, .essay-otp-dialog label { font-size: 13px; font-weight: 700; }
+    .essay-editor input, .essay-otp-dialog input { background: #fff; border: 1px solid #c7c1b7; border-radius: 6px; box-sizing: border-box; color: #1c1b1a; font: inherit; padding: 12px; width: 100%; }
+    .essay-editor-body { background: #fff; border: 1px solid #c7c1b7; color: #1c1b1a; font-size: 17px; line-height: 1.8; margin-top: 2px; min-height: 65vh; outline: none; overflow-wrap: anywhere; padding: clamp(20px, 5vw, 54px); }
+    .essay-editor-body:focus { border-color: #f45b36; box-shadow: 0 0 0 1px #f45b36; }
+    .essay-editor-body[aria-disabled='true'] { opacity: .7; pointer-events: none; }
+    .essay-editor :is(input, .essay-editor-body):focus-visible, .essay-otp-dialog input:focus-visible { outline: 2px solid #f45b36; outline-offset: 3px; }
+    .essay-editor-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 14px; }
+    .essay-editor-save, .essay-editor-cancel { border: 1px solid #1c1b1a; border-radius: 6px; cursor: pointer; font: inherit; font-weight: 700; padding: 12px 18px; }
+    .essay-editor-save { background: #1c1b1a; color: #fff; }
+    .essay-editor-cancel { background: transparent; color: inherit; }
+    .essay-editor-save:disabled, .essay-editor-cancel:disabled { cursor: not-allowed; opacity: .55; }
+    .essay-editor-error { color: #b3261e; line-height: 1.5; margin: 8px 0; }
+    .essay-editor-message { color: #2e6d42; line-height: 1.5; margin: 8px 0; }
+    .essay-otp-dialog { background: #f7f5f0; border: 1px solid #d8d3ca; border-radius: 12px; box-shadow: 0 20px 70px #0006; color: #1c1b1a; max-width: 480px; padding: 36px; width: calc(100% - 40px); }
+    .essay-otp-dialog::backdrop { background: #1c1b1acc; }
+    .essay-otp-dialog h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(34px, 6vw, 48px); letter-spacing: -.06em; margin: 0 0 18px; }
+    .essay-otp-dialog h2 em { color: #f45b36; font-style: normal; }
+    .essay-otp-dialog p { line-height: 1.6; }
+    .essay-otp-dialog small { color: #716f6a; display: block; margin-top: 6px; }
+    .essay-otp-eyebrow { color: #f45b36; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    :host-context(html[data-theme='night']) .essay-editor,
+    :host-context(html[data-theme='night']) .essay-otp-dialog { background: #1c1b1a; border-color: #514c46; color: #f2efe9; }
+    :host-context(html[data-theme='night']) .essay-editor > p,
+    :host-context(html[data-theme='night']) .essay-otp-dialog small { color: #bdb7ad; }
+    :host-context(html[data-theme='night']) .essay-editor input,
+    :host-context(html[data-theme='night']) .essay-editor-body,
+    :host-context(html[data-theme='night']) .essay-otp-dialog input { background: #11110f; border-color: #655f57; color: #f2efe9; color-scheme: dark; }
+    :host-context(html[data-theme='night']) .essay-editor-save { background: #f45b36; border-color: #f45b36; color: #fff; }
+    :host-context(html[data-theme='night']) .essay-editor-cancel { border-color: #817a70; }
+    :host-context(html[data-theme='night']) .essay-editor-error { color: #ffb49f; }
+    :host-context(html[data-theme='night']) .essay-editor-message { color: #a9d8b8; }
+    @media (max-width: 600px) {
+      .essay-otp-dialog { padding: 26px 22px; }
+      .essay-editor-body { min-height: 60vh; }
+    }
+
+/* MARKER: ESSAY_EDITOR_STYLES_END */

@@ -1,0 +1,245 @@
+<!-- MARKER: DUMMY_PAGE_TEMPLATE_START - Component template -->
+
+    <main class="dummy-page" [attr.data-context-category]="content.contextCategory ?? null">
+      <p class="eyebrow"><span class="eyebrow-line"></span> {{ content.eyebrow }}</p>
+      <h1>{{ content.title }} <em>{{ content.accent }}</em></h1>
+      @if (content.biography) {
+        <div class="profile-photo-wrap" [style.--vignette-strength]="vignetteStrength">
+          <img class="profile-photo" src="assets/Me.jpg" alt="Aditya Pokharkar">
+          <div class="profile-vignette" aria-hidden="true"></div>
+          @if (content.biography) {
+            <div class="biography-overlay" [style.opacity]="overlayOpacity">
+              <p class="biography-overlay-label">Autobiography</p>
+              <p>{{ content.biography }}</p>
+            </div>
+          }
+          @if (profile) {
+            <div class="profile-overlay" [style.opacity]="toolkitOpacity">
+              <p><strong>Toolkit</strong>{{ profile.toolkit.join(', ') }}.</p>
+              <p><strong>Interests</strong>{{ profile.interests.join(', ') }}.</p>
+            </div>
+          }
+        </div>
+      }
+
+      @if (content.experienceSource && experience.length) {
+        <section class="experience-block">
+          <p class="story-label">Experience</p>
+          <div class="experience-list">
+            @for (firm of experience; track firm.firm) {
+              <article class="experience-firm" data-context-category="experience" [attr.data-context-key]="firm.firm">
+                <div class="experience-firm-header">
+                  <div>
+                    <span class="experience-period">{{ firm.period }}</span>
+                    <h2>{{ firm.firm }}</h2>
+                    <p class="experience-role">{{ firm.role }} · {{ firm.location }}</p>
+                  </div>
+                </div>
+                <p class="experience-summary">{{ firm.summary }}</p>
+                <section class="experience-qualitative">
+                  <div class="experience-qualitative-header">
+                    <div>
+                      <p class="experience-qualitative-label">Qualitative assessment</p>
+                      <p class="experience-qualitative-disclaimer">AI-generated from the experience details shown. Review for accuracy.</p>
+                    </div>
+                    <button
+                      class="experience-reload-button"
+                      type="button"
+                      [disabled]="qualitativeAssessmentLoading === firm.firm"
+                      [attr.aria-busy]="qualitativeAssessmentLoading === firm.firm"
+                      (click)="reloadQualitativeAssessment(firm)"
+                      title="Generate an updated AI assessment from this experience."
+                      aria-label="Reload AI assessment">
+                      {{ qualitativeAssessmentLoading === firm.firm ? 'Generating...' : 'Reload AI assessment' }}
+                    </button>
+                  </div>
+                  @if (qualitativeAssessmentErrors[firm.firm]) {
+                    <p class="experience-assessment-error" role="alert">{{ qualitativeAssessmentErrors[firm.firm] }}</p>
+                  }
+                  @if (firm.qualitativeAssessment?.length) {
+                    <ul>
+                      @for (detail of firm.qualitativeAssessment; track $index) {
+                        <li>{{ detail }}</li>
+                      }
+                    </ul>
+                  } @else if (qualitativeAssessmentLoading === firm.firm) {
+                    <p class="experience-assessment-status" aria-live="polite">Generating an assessment...</p>
+                  } @else {
+                    <p class="experience-assessment-status">No assessment is available yet. Select “Reload AI assessment” to generate one.</p>
+                  }
+                </section>
+                @if (firm.recommendations?.length) {
+                  <details class="experience-recommendations">
+                    <summary>Recommendations <span aria-hidden="true">+</span></summary>
+                    <div class="recommendation-list">
+                      @for (recommendation of firm.recommendations; track recommendation.name) {
+                        <blockquote class="recommendation">
+                          <p class="recommendation-comment">“{{ recommendation.comment }}”</p>
+                          <footer><a [href]="recommendation.linkedin" target="_blank" rel="noreferrer">{{ recommendation.name }}</a><span>{{ recommendation.relation }}</span></footer>
+                        </blockquote>
+                      }
+                    </div>
+                  </details>
+                }
+                <div class="experience-projects">
+                  @for (project of firm.projects; track project.title) {
+                    <details class="experience-project">
+                      <summary>
+                        <span class="experience-project-label">Project</span>
+                        <span class="experience-project-title">{{ project.title }}</span>
+                        <span class="experience-project-toggle" aria-hidden="true">+</span>
+                      </summary>
+                      <ul>
+                        @for (detail of project.details; track detail) {
+                          <li>{{ detail.text }} @if (detail.metric) { <strong class="experience-metric">{{ detail.metric }}</strong> }{{ detail.suffix }}</li>
+                        }
+                      </ul>
+                    </details>
+                  }
+                </div>
+              </article>
+            }
+          </div>
+        </section>
+      }
+      @if (experienceLoadError) {
+        <p class="experience-load-error">{{ experienceLoadError }}</p>
+      }
+
+      @if (content.educationSource && education.length) {
+        <section class="education-block" data-context-category="education">
+          <p class="story-label">Education</p>
+          <div class="education-list">
+            @for (item of education; track item.period) {
+              <article class="education-item">
+                <span class="education-period">{{ item.period }}</span>
+                <h2>{{ item.title }}</h2>
+                <p>{{ item.detail }} @if (item.metric) { <strong class="education-metric">{{ item.metric }}</strong> }</p>
+
+                @if (item.grades?.length) {
+                  <div class="grades-table-wrap">
+                    <table class="grades-table">
+                      <tbody>
+                        <tr class="grades-row semesters">
+                          @for (grade of item.grades; track grade.semester) {
+                            <th>{{ grade.semester }}</th>
+                          }
+                        </tr>
+                        <tr class="grades-row values">
+                          @for (grade of item.grades; track grade.semester) {
+                            <td>{{ grade.sgpa }}</td>
+                          }
+                        </tr>
+                      </tbody>
+                    </table>
+                  </div>
+                }
+
+                @if (item.achievements) {
+                  <div class="education-achievements">
+                    <p class="education-achievements-label">College achievements</p>
+                    <ul>
+                      @for (achievement of item.achievements; track $index) {
+                        <li>{{ achievement.text }} @if (achievement.metric) { <strong class="education-metric">{{ achievement.metric }}</strong> }{{ achievement.suffix }}</li>
+                      }
+                    </ul>
+                  </div>
+                }
+              </article>
+            }
+          </div>
+        </section>
+      }
+      @if (educationLoadError) {
+        <p class="education-load-error">{{ educationLoadError }}</p>
+      }
+
+      @if (content.whereToNext) {
+        <section class="next-block">
+          <p class="story-label">Where to next</p>
+          <p class="next-copy">{{ content.whereToNext }}</p>
+          @if (content.nextLinks?.length) {
+            <nav class="next-links" aria-label="Explore more">
+              @for (link of content.nextLinks; track link.href) {
+                <a [href]="link.href">{{ link.label }} <span aria-hidden="true">↗</span></a>
+              }
+            </nav>
+          }
+        </section>
+      }
+
+      @if (content.reminder) {
+        <section class="next-block links-reminder">
+            <p class="story-label">A small reminder</p>
+            <p class="next-copy">{{ content.reminder }}</p>
+            @if (content.reminderLink) {
+              <nav class="next-links" aria-label="Contact">
+                <a [href]="content.reminderLink.href">{{ content.reminderLink.label }} <span aria-hidden="true">↗</span></a>
+              </nav>
+            }
+        </section>
+      }
+      @if (pageCards.length) {
+        <div class="dummy-grid">
+          @for (card of pageCards; track card.title) {
+            <article class="dummy-card">
+              <h2>{{ card.title }}</h2>
+              <p>{{ card.description }}</p>
+            </article>
+          }
+        </div>
+      }
+      @if (links.length) {
+        <div class="dummy-grid">
+            @for (card of links; track card.title) {
+              <article class="dummy-card">
+                @if (card.requiresReveal) {
+                  <h2><button class="dummy-card-link dummy-card-button" type="button" (click)="openPhoneDialog(card.requiresOAuth)">Phone <span aria-hidden="true">↗</span></button></h2>
+                } @else if (card.href) {
+                  <h2><a class="dummy-card-link" [href]="card.href" target="_blank" rel="noreferrer" (click)="requireOAuth($event, card.requiresOAuth)">{{ card.title }} <span aria-hidden="true">↗</span></a></h2>
+                } @else {
+                  <h2>{{ card.title }}</h2>
+                }
+                <p>{{ card.description }}</p>
+              </article>
+              }
+        </div>
+      }
+    </main>
+    @if (showLinksVerification) {
+      <app-verification-dialog context="links" />
+    }
+    @if (phoneDialogOpen) {
+      <div class="phone-dialog-backdrop" role="presentation" (click)="closePhoneDialog()">
+        <section class="phone-dialog" role="dialog" aria-modal="true" aria-labelledby="phone-dialog-title" (click)="$event.stopPropagation()">
+          <button class="phone-dialog-close" type="button" (click)="closePhoneDialog()" aria-label="Close phone request dialog">×</button>
+          @if (!phoneRevealed) {
+            <p class="eyebrow"><span class="eyebrow-line"></span> Before we connect</p>
+            <h2 id="phone-dialog-title">Tell me a little<br><em>about the call.</em></h2>
+            <p class="phone-dialog-copy">Share your purpose and callback number. The request will be saved in this browser before my phone number is revealed.</p>
+            <form (ngSubmit)="submitPhoneRequest()">
+              <label>
+                Purpose of the call
+                <textarea name="purpose" [(ngModel)]="phonePurpose" required rows="3" placeholder="What would you like to discuss?"></textarea>
+              </label>
+              <label>
+                Your phone number
+                <input name="callbackNumber" [(ngModel)]="callbackNumber" required type="tel" placeholder="+91 ...">
+              </label>
+              @if (phoneError) {
+                <p class="phone-error">{{ phoneError }}</p>
+              }
+              <button class="button button-dark" type="submit">Send request & reveal <span aria-hidden="true">↗</span></button>
+            </form>
+          } @else {
+            <p class="eyebrow"><span class="eyebrow-line"></span> Request prepared</p>
+            <h2 id="phone-dialog-title">Here is my<br><em>number.</em></h2>
+            <p class="revealed-phone"><a [href]="'tel:' + (profile?.phone ?? '')">{{ profile?.phone }}</a></p>
+            <p class="phone-dialog-copy">Your request was saved locally in this browser. A server would be needed to send it to Aditya automatically.</p>
+            <button class="button button-dark" type="button" (click)="closePhoneDialog()">Done <span aria-hidden="true">×</span></button>
+          }
+        </section>
+      </div>
+    }
+
+<!-- MARKER: DUMMY_PAGE_TEMPLATE_END -->

@@ -15,83 +15,9 @@ import { EssayContent, isEssayApiResponse } from '../../utility/route-shared';
   selector: 'app-essay-page',
   standalone: true,
   imports: [VerificationDialogComponent, EssayEditorOutletComponent],
-  template: `
-    <main class="essay-page" data-context-category="essay" [attr.data-context-key]="essay?.slug">
-      <button class="essay-close" type="button" (click)="closeEssay()">{{ isCreatePage ? 'Back to essays' : 'Close essay ×' }}</button>
-      @if (!verifiedUser.ready()) {
-        <p role="status">Checking your session...</p>
-      } @else if (isCreatePage && verifiedUser.user()?.isAdmin === true) {
-        <p class="eyebrow"><span class="eyebrow-line"></span> Essays / New</p>
-        <h1>A new <em>essay.</em></h1>
-      } @else if (isCreatePage && !verifiedUser.user()) {
-        <p class="eyebrow"><span class="eyebrow-line"></span> Essays</p>
-        <h1>Tell me who you <em>are.</em></h1>
-        <p class="essay-summary">Sign in with Google using an authorized admin account to create an essay.</p>
-        <button class="essay-retry" type="button" (click)="openSignIn()">Continue with Google</button>
-      } @else if (isCreatePage) {
-        <p class="eyebrow"><span class="eyebrow-line"></span> Essays</p>
-        <h1>Admin access <em>required.</em></h1>
-        <p class="essay-summary">This account is not authorized to create essays.</p>
-      } @else if (!verifiedUser.user()) {
-        <p class="eyebrow"><span class="eyebrow-line"></span> Essays</p>
-        <h1>A little introduction <em>first.</em></h1>
-      } @else if (loadError) {
-        <p class="essay-load-error" role="alert">{{ loadError }}</p>
-        @if (verifiedUser.user()) {
-          <button class="essay-retry" type="button" (click)="retryEssay()">Try again</button>
-        }
-      } @else if (loadingEssay) {
-        <p role="status">Loading essay...</p>
-      } @else if (essay) {
-        @if (verifiedUser.user()?.isAdmin === true && !editingEssay) {
-          <button class="essay-edit" type="button" (click)="beginEdit()">Edit essay</button>
-        }
-        @if (!editingEssay) {
-          <p class="eyebrow"><span class="eyebrow-line"></span> {{ essay.category }}</p>
-          <h1>{{ essay.title }}</h1>
-          <p class="essay-summary">{{ essay.summary }}</p>
-          <div class="essay-body">
-            <div class="essay-meta">
-              <p>By {{ essay.author }}</p>
-              <time [attr.datetime]="essay.publishedAt">{{ formatPublishedAt(essay.publishedAt) }}</time>
-            </div>
-            <div [innerHTML]="essay.body"></div>
-          </div>
-        }
-      }
-      @if (creatingEssay || editingEssay) {
-        @defer (when creatingEssay || editingEssay) {
-          <app-essay-editor-outlet [essay]="editingEssay ? editableEssay : null" (cancelled)="cancelEditor()" (saved)="handleEssaySaved($event)" />
-        } @loading {
-          <p role="status">Loading essay editor...</p>
-        } @error {
-          <p class="essay-load-error" role="alert">The essay editor could not be loaded. Please try again.</p>
-        }
-      }
-      <app-verification-dialog context="essay" />
-    </main>
-  `,
-  styles: [`
-    .essay-page { margin: 0 auto; max-width: 820px; min-height: 100vh; padding: 80px 28px 120px; position: relative; }
-    .eyebrow { align-items: center; color: #716f6a; display: flex; font-size: 11px; font-weight: 700; gap: 12px; letter-spacing: .12em; margin: 0 0 28px; text-transform: uppercase; }
-    .eyebrow-line { background: #f45b36; display: inline-block; height: 1px; width: 26px; }
-    .essay-page h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(48px, 8vw, 92px); letter-spacing: -.07em; line-height: .95; margin: 0 0 32px; max-width: 720px; }
-    .essay-page h1 em { color: #f45b36; font-style: normal; }
-    .essay-summary { color: #716f6a; font-size: clamp(18px, 2vw, 24px); line-height: 1.55; margin: 0; max-width: 650px; }
-    .essay-body { border-top: 1px solid #d8d3ca; margin-top: 64px; padding-top: 28px; }
-    .essay-body { color: #1c1b1a; font-size: 18px; line-height: 1.8; max-width: 680px; }
-    .essay-body :is(p, ul, ol, blockquote) { margin: 0 0 22px; }
-    .essay-body h2 { font-family: 'Space Grotesk', sans-serif; font-size: 28px; letter-spacing: -.04em; margin: 38px 0 14px; }
-    .essay-meta { color: #716f6a; font-size: 12px; margin-bottom: 34px; text-align: left; }
-    .essay-meta p { color: #1c1b1a; font-weight: 700; margin: 0 0 5px; }
-    .essay-meta time { display: block; }
-    .essay-close { background: transparent; border: 0; color: #f45b36; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .1em; padding: 0; position: absolute; right: 28px; text-transform: uppercase; top: 80px; }
-    .essay-close:hover { color: #1c1b1a; }
-    .essay-edit { background: transparent; border: 1px solid #f45b36; border-radius: 6px; color: #f45b36; cursor: pointer; font: inherit; font-size: 12px; font-weight: 700; letter-spacing: .08em; margin: 0 0 28px; padding: 10px 14px; text-transform: uppercase; }
-    .essay-edit:hover { background: #f45b36; color: #fff; }
-    .essay-edit:focus-visible { outline: 2px solid #f45b36; outline-offset: 3px; }
-    .essay-retry { background: #f45b36; border: 0; border-radius: 8px; color: #fff; cursor: pointer; font: inherit; font-weight: 700; margin-top: 20px; padding: 12px 18px; }
-  `]
+  // MARKER: ESSAY_PAGE_EXTERNAL_VIEW - Load the component template and styles from adjacent files
+  templateUrl: './essay-page.component.html',
+  styleUrl: './essay-page.component.css'
 })
 export class EssayPageComponent implements OnDestroy {
   protected essay: EssayContent | null = null;

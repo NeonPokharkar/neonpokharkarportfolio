@@ -10,60 +10,9 @@ import { recaptchaAction, loadRecaptcha, executeRecaptcha, VerificationPrompt } 
 @Component({
   selector: 'app-verification-dialog',
   standalone: true,
-  template: `
-    @if (autoOpen && verifiedUser.ready() && !verifiedUser.user()) {
-      @if (prompt) {
-        <button class="verify-button trigger" type="button" (click)="open()">{{ prompt.trigger }}</button>
-      } @else if (promptError) {
-        <button class="verify-button trigger" type="button" (click)="open()">Try verification again</button>
-      }
-    }
-    <dialog #dialog class="verification-dialog" aria-labelledby="verification-dialog-title" aria-describedby="verification-dialog-description" (cancel)="onCancel($event)">
-      <button class="dialog-close" type="button" (click)="close()" [disabled]="verifying" aria-label="Close verification dialog">×</button>
-      @if (prompt; as copy) {
-        <p class="dialog-eyebrow">{{ copy.eyebrow }}</p>
-        <h2 id="verification-dialog-title">{{ copy.title }}<br><em>{{ copy.accent }}</em></h2>
-        <p id="verification-dialog-description">{{ copy.description }}</p>
-        @if (!signInReady) {
-          <button class="verify-button" type="button" (click)="prepareGoogleSignIn()" [disabled]="preparingSignIn || verifying">
-            {{ preparingSignIn ? 'Loading Google Sign-In…' : 'Continue with Google' }}
-          </button>
-        }
-      } @else {
-        <h2 id="verification-dialog-title">Verification</h2>
-        <p id="verification-dialog-description" [attr.role]="promptError ? 'alert' : 'status'">{{ promptError || 'Loading verification...' }}</p>
-        @if (promptError) {
-          <button class="verify-button" type="button" (click)="loadPrompt()">Try again</button>
-        }
-      }
-      <div #googleSignIn class="google-signin" [hidden]="verifying"></div>
-      @if (verifying) {
-        <p role="status">Verifying…</p>
-      }
-      @if (verificationError) {
-        <p class="verification-error" role="alert">{{ verificationError }}</p>
-      }
-    </dialog>
-  `,
-  styles: [`
-    .verify-button { background: #f45b36; border: 0; border-radius: 8px; color: #fff; cursor: pointer; font: inherit; font-weight: 700; padding: 16px 24px; }
-    .trigger { margin-top: 36px; }
-    .verify-button:disabled { cursor: wait; opacity: .7; }
-    button:focus-visible { outline: 2px solid #f45b36; outline-offset: 4px; }
-    .verification-dialog { background: #f7f5f0; border: 1px solid #d8d3ca; border-radius: 16px; box-shadow: 0 20px 70px #0006; color: #1c1b1a; max-width: 470px; padding: 42px; width: calc(100% - 40px); }
-    .verification-dialog::backdrop { background: #1c1b1acc; }
-    .dialog-close { background: transparent; border: 0; color: inherit; cursor: pointer; font-size: 28px; position: absolute; right: 18px; top: 14px; }
-    .dialog-eyebrow { color: #f45b36; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
-    .verification-dialog h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(32px, 6vw, 48px); letter-spacing: -.06em; line-height: .95; margin: 0 0 22px; }
-    .verification-dialog h2 em { color: #f45b36; font-style: normal; }
-    .verification-dialog p { line-height: 1.6; }
-    .verification-dialog a { text-decoration: underline; }
-    .google-signin:not([hidden]) { display: flex; justify-content: center; }
-    .verification-error { color: #b3261e; font-size: 14px; }
-    :host-context(html[data-theme='night']) .verification-dialog { background: #1c1b1a; border-color: #514c46; color: #f2efe9; }
-    :host-context(html[data-theme='night']) .verification-error { color: #ffb49f; }
-    @media (max-width: 800px) { .verification-dialog { padding: 32px 24px; } }
-  `]
+  // MARKER: VERIFICATION_DIALOG_EXTERNAL_VIEW - Load the component template and styles from adjacent files
+  templateUrl: './verification-dialog.component.html',
+  styleUrl: './verification-dialog.component.css'
 })
 export class VerificationDialogComponent implements OnInit, AfterViewInit, OnDestroy {
   @Input({ required: true }) context!: string;

@@ -1,0 +1,43 @@
+<!-- MARKER: LEGAL_PAGE_TEMPLATE_START - Component template -->
+
+    @if (loadError) {
+      <main class="legal-page">
+        <p class="legal-error" role="alert">{{ loadError }}</p>
+      </main>
+    } @else {
+      @if (legalDocument; as document) {
+        <main class="legal-page">
+          <p class="eyebrow"><span class="eyebrow-line"></span> {{ document.eyebrow }}</p>
+          <h1>{{ document.title }} <em>{{ document.accent }}</em></h1>
+          <p class="legal-intro">{{ document.description }}</p>
+          <p class="legal-updated">Last updated {{ document.lastUpdated }}</p>
+          <div class="legal-sections">
+            @for (section of document.sections; track section.heading) {
+              <section>
+                  <h2>{{ section.heading }}</h2>
+                  @for (paragraph of section.paragraphs; track $index) {
+                    <p>{{ paragraph }}</p>
+                  }
+                  @if (section.bullets?.length) {
+                    <ul>
+                      @for (bullet of section.bullets; track $index) {
+                        <li>{{ bullet }}</li>
+                      }
+                    </ul>
+                  }
+              </section>
+            }
+          </div>
+          <div class="legal-contact">
+            <span>Questions about this document?</span>
+            <a href="mailto:theadityapokharkar&#64;gmail.com">theadityapokharkar&#64;gmail.com</a>
+          </div>
+        </main>
+      } @else {
+        <main class="legal-page" aria-live="polite">
+          <p>Loading this document…</p>
+        </main>
+      }
+    }
+
+<!-- MARKER: LEGAL_PAGE_TEMPLATE_END -->

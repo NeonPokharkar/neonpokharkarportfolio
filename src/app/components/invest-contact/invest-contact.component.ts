@@ -9,72 +9,9 @@ import { ContactReason, ContactManifest } from '../../utility/route-shared';
   selector: 'app-invest-contact',
   standalone: true,
   imports: [FormsModule],
-  template: `
-    <main class="invest-page" data-context-category="invest" data-context-key="overview">
-      <p class="eyebrow"><span class="eyebrow-line"></span> Open to meaningful conversations</p>
-      <h1>Let's talk about <em>what comes next.</em></h1>
-      <p class="invest-intro">Share a little context and I’ll help turn the conversation into a clear next step.</p>
-      @if (loadError) {
-        <p class="invest-load-error">{{ loadError }}</p>
-      } @else if (manifest) {
-        <form class="invest-form" (ngSubmit)="openEmailDraft()">
-          <label>
-            Your name
-            <input name="name" type="text" [(ngModel)]="formValues['name']" required placeholder="Your full name">
-          </label>
-          <label>
-            Your email
-            <input name="email" type="email" [(ngModel)]="formValues['email']" required placeholder="you@example.com">
-          </label>
-          <label>
-            Reason for reaching out
-            <select name="reason" [(ngModel)]="selectedReason" (ngModelChange)="resetReasonFields()" required>
-              <option value="" disabled>Select a reason</option>
-              @for (reason of manifest.reasons; track reason.value) {
-                <option [value]="reason.value">{{ reason.label }}</option>
-              }
-            </select>
-          </label>
-          @if (activeReason) {
-            <div class="invest-reason-fields">
-              @for (field of activeReason.fields; track field.key) {
-                <label>
-                  {{ field.label }}
-                  @if (field.type === 'textarea') {
-                    <textarea [name]="field.key" [(ngModel)]="formValues[field.key]" [required]="field.required ?? false" rows="4" [placeholder]="field.placeholder ?? ''"></textarea>
-                  } @else {
-                    <input [name]="field.key" [type]="field.type" [(ngModel)]="formValues[field.key]" [required]="field.required ?? false" [placeholder]="field.placeholder ?? ''">
-                  }
-                </label>
-              }
-            </div>
-          }
-          @if (formError) {
-            <p class="invest-form-error" role="alert">{{ formError }}</p>
-          }
-          <button class="button button-dark" type="submit">Open Gmail draft <span aria-hidden="true">↗</span></button>
-        </form>
-      }
-    </main>
-  `,
-  styles: [`
-    .invest-page { margin: 0 auto; max-width: 900px; min-height: calc(100vh - 150px); padding: 110px 28px 130px; }
-    .invest-page h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(50px, 8vw, 100px); letter-spacing: -.07em; line-height: .9; margin: 0 0 32px; max-width: 820px; }
-    .invest-page h1 em { color: #f45b36; font-style: normal; }
-    .invest-intro { color: #716f6a; font-size: 18px; line-height: 1.7; margin: 0; max-width: 620px; }
-    .invest-form { border: 1px solid #d8d3ca; display: grid; gap: 20px; margin-top: 65px; padding: 28px; }
-    .invest-form label { color: #1c1b1a; display: grid; font-size: 12px; font-weight: 700; gap: 8px; }
-    .invest-form input, .invest-form select, .invest-form textarea { background: #fff; border: 1px solid #b9b3aa; color: #1c1b1a; font: inherit; font-size: 14px; padding: 12px; resize: vertical; }
-    .invest-form input:focus, .invest-form select:focus, .invest-form textarea:focus { border-color: #f45b36; outline: 0; }
-    .invest-reason-fields { border-left: 2px solid #f45b36; display: grid; gap: 20px; padding-left: 20px; }
-    .invest-form .button { justify-self: end; margin-top: 10px; }
-    .invest-form-error { color: #b3261e; font-size: 13px; margin: 0; }
-    .invest-load-error { color: #b3261e; margin-top: 50px; }
-    @media (max-width: 800px) {
-      .invest-page { padding: 75px 20px 90px; }
-      .invest-form .button { justify-self: start; }
-    }
-  `]
+  // MARKER: INVEST_CONTACT_EXTERNAL_VIEW - Load the component template and styles from adjacent files
+  templateUrl: './invest-contact.component.html',
+  styleUrl: './invest-contact.component.css'
 })
 export class InvestContactComponent implements OnDestroy {
   protected manifest: ContactManifest | null = null;

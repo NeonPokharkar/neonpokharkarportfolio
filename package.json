@@ -7,6 +7,7 @@
     "build": "ng build",
     "postbuild": "node scripts/generate-static.mjs && node scripts/security-headers.mjs",
     "test:static": "node --test scripts/static.test.mjs",
+    "test:components": "node --test src/app/components/essay-editor/essay-editor.component.test.mjs src/app/components/shayari-editor/shayari-editor.component.test.mjs",
     "test:security": "node --test scripts/chat-session.test.mjs scripts/trusted-script-url.test.mjs scripts/google-identity.test.mjs",
     "watch": "ng build --watch --configuration development"
   },

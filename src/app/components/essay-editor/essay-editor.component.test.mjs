@@ -5,14 +5,14 @@ import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
 import ts from 'typescript';
 
-const source = readFileSync(fileURLToPath(new URL('../src/app/components/essay-editor/essay-editor.component.ts', import.meta.url)), 'utf8');
+const source = readFileSync(fileURLToPath(new URL('./essay-editor.component.ts', import.meta.url)), 'utf8');
 const compiled = ts.transpileModule(source, {
   compilerOptions: { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.CommonJS, experimentalDecorators: true }
 }).outputText;
 // MARKER: ESSAY_CONFIG_TEST_FIXTURE - Exercise profile-based endpoint resolution
 const backendConfig = {};
 vm.runInNewContext(ts.transpileModule(
-  readFileSync(fileURLToPath(new URL('../src/app/utility/backend-config.ts', import.meta.url)), 'utf8'),
+  readFileSync(fileURLToPath(new URL('../../utility/backend-config.ts', import.meta.url)), 'utf8'),
   { compilerOptions: { module: ts.ModuleKind.CommonJS } }
 ).outputText, { exports: backendConfig, URL });
 

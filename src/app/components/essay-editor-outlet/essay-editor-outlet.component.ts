@@ -7,12 +7,9 @@ import type { EssayEditorComponent, EssayEditorRecord, EssayEditorSavedEvent } f
 @Component({
   selector: 'app-essay-editor-outlet',
   standalone: true,
-  template: `
-    <ng-container #editorOutlet></ng-container>
-    @if (loadError) {
-      <p class="essay-load-error" role="alert">{{ loadError }}</p>
-    }
-  `
+  // MARKER: ESSAY_EDITOR_OUTLET_EXTERNAL_VIEW - Load the component template and styles from adjacent files
+  templateUrl: './essay-editor-outlet.component.html',
+  styleUrl: './essay-editor-outlet.component.css'
 })
 export class EssayEditorOutletComponent implements AfterViewInit, OnChanges, OnDestroy {
   @Input() essay: EssayEditorRecord | null = null;

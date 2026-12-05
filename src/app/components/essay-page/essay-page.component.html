@@ -1,0 +1,58 @@
+<!-- MARKER: ESSAY_PAGE_TEMPLATE_START - Component template -->
+
+    <main class="essay-page" data-context-category="essay" [attr.data-context-key]="essay?.slug">
+      <button class="essay-close" type="button" (click)="closeEssay()">{{ isCreatePage ? 'Back to essays' : 'Close essay ×' }}</button>
+      @if (!verifiedUser.ready()) {
+        <p role="status">Checking your session...</p>
+      } @else if (isCreatePage && verifiedUser.user()?.isAdmin === true) {
+        <p class="eyebrow"><span class="eyebrow-line"></span> Essays / New</p>
+        <h1>A new <em>essay.</em></h1>
+      } @else if (isCreatePage && !verifiedUser.user()) {
+        <p class="eyebrow"><span class="eyebrow-line"></span> Essays</p>
+        <h1>Tell me who you <em>are.</em></h1>
+        <p class="essay-summary">Sign in with Google using an authorized admin account to create an essay.</p>
+        <button class="essay-retry" type="button" (click)="openSignIn()">Continue with Google</button>
+      } @else if (isCreatePage) {
+        <p class="eyebrow"><span class="eyebrow-line"></span> Essays</p>
+        <h1>Admin access <em>required.</em></h1>
+        <p class="essay-summary">This account is not authorized to create essays.</p>
+      } @else if (!verifiedUser.user()) {
+        <p class="eyebrow"><span class="eyebrow-line"></span> Essays</p>
+        <h1>A little introduction <em>first.</em></h1>
+      } @else if (loadError) {
+        <p class="essay-load-error" role="alert">{{ loadError }}</p>
+        @if (verifiedUser.user()) {
+          <button class="essay-retry" type="button" (click)="retryEssay()">Try again</button>
+        }
+      } @else if (loadingEssay) {
+        <p role="status">Loading essay...</p>
+      } @else if (essay) {
+        @if (verifiedUser.user()?.isAdmin === true && !editingEssay) {
+          <button class="essay-edit" type="button" (click)="beginEdit()">Edit essay</button>
+        }
+        @if (!editingEssay) {
+          <p class="eyebrow"><span class="eyebrow-line"></span> {{ essay.category }}</p>
+          <h1>{{ essay.title }}</h1>
+          <p class="essay-summary">{{ essay.summary }}</p>
+          <div class="essay-body">
+            <div class="essay-meta">
+              <p>By {{ essay.author }}</p>
+              <time [attr.datetime]="essay.publishedAt">{{ formatPublishedAt(essay.publishedAt) }}</time>
+            </div>
+            <div [innerHTML]="essay.body"></div>
+          </div>
+        }
+      }
+      @if (creatingEssay || editingEssay) {
+        @defer (when creatingEssay || editingEssay) {
+          <app-essay-editor-outlet [essay]="editingEssay ? editableEssay : null" (cancelled)="cancelEditor()" (saved)="handleEssaySaved($event)" />
+        } @loading {
+          <p role="status">Loading essay editor...</p>
+        } @error {
+          <p class="essay-load-error" role="alert">The essay editor could not be loaded. Please try again.</p>
+        }
+      }
+      <app-verification-dialog context="essay" />
+    </main>
+
+<!-- MARKER: ESSAY_PAGE_TEMPLATE_END -->

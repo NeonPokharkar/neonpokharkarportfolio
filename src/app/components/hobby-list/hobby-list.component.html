@@ -1,0 +1,46 @@
+<!-- MARKER: HOBBY_LIST_TEMPLATE_START - Component template -->
+
+    <main class="hobby-page" data-context-category="gallery">
+      <p class="eyebrow"><span class="eyebrow-line"></span> Personal practice</p>
+      <h1>Hobbies and <em>creative work.</em></h1>
+      <p class="hobby-intro">A collection of activities, experiments, and outcomes beyond my professional work.</p>
+      @if (loadError) {
+        <p class="hobby-load-error">{{ loadError }}</p>
+      } @else {
+        <nav class="hobby-filters" aria-label="Filter hobbies">
+          @for (filter of filters; track filter) {
+            <button type="button" [class.active]="selectedHobby === filter" (click)="selectedHobby = filter">{{ filter }}</button>
+          }
+        </nav>
+        <div class="hobby-list">
+          @for (hobby of filteredHobbies; track hobby.title) {
+            <article class="hobby-entry">
+              <p class="hobby-type">{{ hobby.associatedHobby }}</p>
+              <h2>{{ hobby.title }}</h2>
+              @if (hobby.photos?.length) {
+                <div class="hobby-photos">
+                  @for (photo of hobby.photos; track photo) {
+                    <img [src]="photo" [alt]="hobby.title + ' example'">
+                  }
+                </div>
+              }
+              <div class="hobby-sections">
+                <section><p>The act</p><div>{{ hobby.act }}</div></section>
+                <section><p>The process</p><div>{{ hobby.process }}</div></section>
+                <section><p>The results</p><div>{{ hobby.results }}</div></section>
+              </div>
+              @if (hobby.resultLinks?.length) {
+                <div class="hobby-result-links">
+                  <span>Results</span>
+                  @for (link of hobby.resultLinks; track link.url) {
+                    <a [href]="link.url" target="_blank" rel="noreferrer">{{ link.label }} ↗</a>
+                  }
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </main>
+
+<!-- MARKER: HOBBY_LIST_TEMPLATE_END -->

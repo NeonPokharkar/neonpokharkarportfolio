@@ -1,10 +1,11 @@
 // MARKER: STATIC_DISCOVERY_TESTS - Verify generated URLs and content without JavaScript
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { readFile, readdir } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import ts from 'typescript';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const output = path.join(root, 'dist', 'neon-portfolio', 'browser');
@@ -13,6 +14,43 @@ const built = (file) => readFile(path.join(output, file), 'utf8');
 const escapeHtml = (value) => String(value).replace(/[&<>"']/g, (character) => ({
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
 })[character]);
+
+// MARKER: COMPONENT_EXTERNAL_VIEW_TEST - Require adjacent HTML and CSS for every Angular component
+test('Angular components use adjacent template and style files', async () => {
+  async function sourceFiles(directory) {
+    const entries = await readdir(directory, { withFileTypes: true });
+    const files = await Promise.all(entries.map((entry) => {
+      const location = path.join(directory, entry.name);
+      return entry.isDirectory() ? sourceFiles(location) : entry.name.endsWith('.ts') ? [location] : [];
+    }));
+    return files.flat();
+  }
+  const files = await sourceFiles(path.join(root, 'src', 'app'));
+  let components = 0;
+  for (const file of files) {
+    const source = ts.createSourceFile(file, await readFile(file, 'utf8'), ts.ScriptTarget.Latest, true);
+    for (const statement of source.statements) {
+      if (!ts.isClassDeclaration(statement)) continue;
+      for (const decorator of ts.getDecorators(statement) ?? []) {
+        const call = decorator.expression;
+        if (!ts.isCallExpression(call) || call.expression.getText(source) !== 'Component') continue;
+        components++;
+        const metadata = call.arguments[0];
+        assert.ok(ts.isObjectLiteralExpression(metadata), `Invalid component metadata: ${file}`);
+        const properties = new Map(metadata.properties.map((property) => [property.name?.getText(source), property]));
+        assert.ok(!properties.has('template') && !properties.has('styles'), `Inline view in ${file}`);
+        for (const [key, extension] of [['templateUrl', '.html'], ['styleUrl', '.css']]) {
+          const property = properties.get(key);
+          assert.ok(property && ts.isPropertyAssignment(property) && ts.isStringLiteral(property.initializer), `Missing ${key} in ${file}`);
+          const expected = `./${path.basename(file, '.ts')}${extension}`;
+          assert.equal(property.initializer.text, expected, `Unexpected ${key} in ${file}`);
+          await readFile(path.join(path.dirname(file), expected), 'utf8');
+        }
+      }
+    }
+  }
+  assert.ok(components > 0, 'No Angular components found');
+});
 
 test('agent discovery files expose only the public profile allowlist', async () => {
   const [llms, ard, profile] = await Promise.all([
@@ -122,8 +160,8 @@ test('static essays and project index contain manifest content', async () => {
 
 test('essay list prompts for sign-in only after an explicit choice', async () => {
   const [essayList, essayPage] = await Promise.all([
-    read('src/app/components/essay-list/essay-list.component.ts'),
-    read('src/app/components/essay-page/essay-page.component.ts')
+    read('src/app/components/essay-list/essay-list.component.html'),
+    read('src/app/components/essay-page/essay-page.component.html')
   ]);
   assert.match(essayList, /<app-verification-dialog context="essay" \[autoOpen\]="false" \/>/);
   assert.match(essayList, /\(click\)="openSignIn\(\)"/);

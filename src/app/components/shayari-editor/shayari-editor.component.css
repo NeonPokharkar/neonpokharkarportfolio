@@ -1,0 +1,46 @@
+/* MARKER: SHAYARI_EDITOR_STYLES_START - Component styles */
+
+    .shayari-editor { background: #f7f5f0; border: 1px solid #d8d3ca; border-radius: 16px; color: #1c1b1a; margin-top: 20px; max-width: 760px; padding: 28px; }
+    .shayari-editor h2 { font-family: 'Space Grotesk', sans-serif; font-size: 30px; letter-spacing: -.04em; margin: 0 0 12px; }
+    .shayari-editor > p { color: #716f6a; line-height: 1.6; margin: 0 0 24px; }
+    .shayari-editor form { display: grid; gap: 12px; }
+    .shayari-editor label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+    .shayari-editor textarea, .shayari-editor input, .shayari-editor select { background: #fff; border: 1px solid #c7c1b7; border-radius: 8px; box-sizing: border-box; color: #1c1b1a; font: inherit; padding: 12px; width: 100%; }
+    .shayari-editor textarea { min-height: 160px; resize: vertical; }
+    .shayari-editor :is(textarea, input, select):focus-visible { outline: 2px solid #f45b36; outline-offset: 2px; }
+    .shayari-editor-fields { display: grid; gap: 16px; grid-template-columns: repeat(3, minmax(0, 1fr)); margin: 8px 0 12px; }
+    .shayari-editor small { color: #716f6a; display: block; margin-top: 6px; }
+    .shayari-editor form > button { justify-self: start; }
+    .shayari-verify-button { background: #f45b36; border: 0; border-radius: 8px; color: #fff; cursor: pointer; font: inherit; font-weight: 700; padding: 16px 24px; }
+    .shayari-verify-button:disabled { cursor: not-allowed; opacity: .7; }
+    .shayari-verify-button:focus-visible { outline: 2px solid #f45b36; outline-offset: 4px; }
+    .shayari-editor-message { line-height: 1.5; margin: 0; }
+    .otp-dialog { background: #f7f5f0; border: 1px solid #d8d3ca; border-radius: 16px; box-shadow: 0 20px 70px #0006; color: #1c1b1a; max-width: 470px; padding: 42px; width: calc(100% - 40px); }
+    .otp-dialog::backdrop { background: #1c1b1acc; }
+    .otp-close { background: transparent; border: 0; color: inherit; cursor: pointer; font-size: 28px; position: absolute; right: 18px; top: 14px; }
+    .otp-eyebrow { color: #f45b36; font-size: 11px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    .otp-dialog h2 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(32px, 6vw, 48px); letter-spacing: -.06em; line-height: .95; margin: 0 0 22px; }
+    .otp-dialog h2 em { color: #f45b36; font-style: normal; }
+    .otp-dialog p { line-height: 1.6; }
+    .otp-dialog label { display: block; font-size: 13px; font-weight: 700; margin: 20px 0 6px; }
+    .otp-dialog input { background: #fff; border: 1px solid #c7c1b7; border-radius: 8px; box-sizing: border-box; color: #1c1b1a; font: inherit; letter-spacing: .2em; padding: 12px; width: 100%; }
+    .otp-dialog small { color: #716f6a; display: block; margin-top: 6px; }
+    .otp-actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+    .otp-resend { background: transparent; border: 1px solid currentColor; border-radius: 8px; color: inherit; cursor: pointer; font: inherit; padding: 12px; }
+    .otp-resend:disabled { cursor: not-allowed; opacity: .6; }
+    .otp-dialog :is(button, input):focus-visible { outline: 2px solid #f45b36; outline-offset: 3px; }
+    .otp-error { color: #b3261e; }
+    :host-context(html[data-theme='night']) .shayari-editor { background: #1c1b1a; border-color: #514c46; color: #f2efe9; }
+    :host-context(html[data-theme='night']) .shayari-editor > p, :host-context(html[data-theme='night']) .shayari-editor small { color: #bdb7ad; }
+    :host-context(html[data-theme='night']) .shayari-editor :is(textarea, input, select) { background: #2a2826; border-color: #655f57; color: #f2efe9; color-scheme: dark; }
+    :host-context(html[data-theme='night']) .otp-dialog { background: #1c1b1a; border-color: #514c46; color: #f2efe9; }
+    :host-context(html[data-theme='night']) .otp-dialog input { background: #2a2826; border-color: #655f57; color: #f2efe9; }
+    :host-context(html[data-theme='night']) .otp-dialog small { color: #bdb7ad; }
+    :host-context(html[data-theme='night']) .otp-error { color: #ffb49f; }
+    @media (max-width: 600px) {
+      .shayari-editor { padding: 22px; }
+      .shayari-editor-fields { grid-template-columns: 1fr; }
+      .otp-dialog { padding: 32px 24px; }
+    }
+
+/* MARKER: SHAYARI_EDITOR_STYLES_END */

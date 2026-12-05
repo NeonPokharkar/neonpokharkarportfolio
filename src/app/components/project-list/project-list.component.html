@@ -1,0 +1,86 @@
+<!-- MARKER: PROJECT_LIST_TEMPLATE_START - Component template -->
+
+    <main class="project-page">
+      <p class="eyebrow"><span class="eyebrow-line"></span> Selected work</p>
+      <h1>Projects built <em>along the way.</em></h1>
+      <p class="project-intro">A selection of projects spanning native development, optimisation, enterprise workflows, and collaborative software.</p>
+      @if (mediaLoadError) {
+        <p class="project-load-error" role="status">{{ mediaLoadError }}</p>
+      }
+      @if (loadError) {
+        <p class="project-load-error">{{ loadError }}</p>
+      } @else {
+        <label class="project-filter">Filter projects
+          <input type="search" [value]="projectFilter" (input)="setProjectFilter($event)" placeholder="Search projects">
+        </label>
+        @if (projects.length && !filteredProjects.length) {
+          <p role="status">No projects match this filter.</p>
+        }
+        <div class="project-list">
+          @for (project of filteredProjects; track project.title) {
+            <article class="project-entry" data-context-category="project" [attr.data-context-key]="project.title">
+              <div class="project-entry-header">
+                <div>
+                  <span class="project-timeline">{{ project.timeline }}</span>
+                  <h2>{{ project.title }}</h2>
+                </div>
+              </div>
+              <p class="project-created-with">Created {{ project.createdWith === 'solely' ? 'solely' : project.createdWith === 'group' ? 'in a group' : 'with help from AI' }}</p>
+              @if (project.photos?.length) {
+                <!-- MARKER: PROJECT_MEDIA_LAZY - Defer gallery media until it approaches the viewport -->
+                <div #projectGallery class="project-photos">
+                  @for (photo of project.photos; track photo) {
+                    <img #projectPhoto [attr.data-gif-photo]="isGif(photo) ? photo : null"
+                      [attr.src]="projectPhotoSource(photo, project.placeholder?.src)" [alt]="project.title + ' project example'"
+                      loading="lazy" decoding="async"
+                      [class.inactive-gif]="isInactiveProjectGif(photo)"
+                      [class.active-gif]="isActiveProjectGif(photo)"
+                      (mouseenter)="selectProjectGif(photo)" (mouseleave)="resumeProjectGifCycle()">
+                  }
+                </div>
+              } @else if (project.placeholder) {
+                <div class="project-photos project-placeholder">
+                  <img [src]="project.placeholder.src" [alt]="project.placeholder.alt" loading="lazy" decoding="async">
+                </div>
+              }
+              <div class="project-sections">
+                <section><p>Explanation</p><div>{{ project.explanation }}</div></section>
+                <section><p>Thought process</p><div>{{ project.thoughtProcess }}</div></section>
+                <section><p>Results summary</p><div>{{ project.resultsSummary }}</div></section>
+              </div>
+              <div class="project-links">
+                @if (project.architectureDetails) {
+                  <div class="architecture-dropdown-wrapper">
+                    <button class="architecture-dropdown-toggle" type="button" (click)="toggleArchitectureDetails(project.title)" [attr.aria-expanded]="expandedProjects[project.title] || false">
+                      Architecture <span class="architecture-dropdown-icon" aria-hidden="true">▼</span>
+                    </button>
+                  </div>
+                }
+                <a [href]="project.trialLink" target="_blank" rel="noreferrer">Try it ↗</a>
+                <a [href]="project.githubLink" target="_blank" rel="noreferrer">GitHub ↗</a>
+                <button type="button" (click)="askAiAboutProject(project)">Ask AI in detail ↗</button>
+              </div>
+              @if (project.architectureDetails && expandedProjects[project.title]) {
+                <div class="architecture-dropdown-panel">
+                  <div class="architecture-approach">
+                    <p class="architecture-label">Approach</p>
+                    <div class="architecture-text">{{ project.architectureDetails.approach }}</div>
+                  </div>
+                  <div class="architecture-highlights">
+                    <p class="architecture-label">Key Highlights</p>
+                    @for (highlight of project.architectureDetails.highlights; track highlight.title) {
+                      <div class="highlight-item">
+                        <h4>{{ highlight.title }}</h4>
+                        <p>{{ highlight.description }}</p>
+                      </div>
+                    }
+                  </div>
+                </div>
+              }
+            </article>
+          }
+        </div>
+      }
+    </main>
+
+<!-- MARKER: PROJECT_LIST_TEMPLATE_END -->

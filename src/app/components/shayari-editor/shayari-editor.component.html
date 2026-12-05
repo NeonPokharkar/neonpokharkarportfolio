@@ -1,0 +1,64 @@
+<!-- MARKER: SHAYARI_EDITOR_TEMPLATE_START - Component template -->
+
+    <section id="shayari-editor" class="shayari-editor" aria-labelledby="shayari-editor-title">
+      <h2 id="shayari-editor-title">Add a shayari.</h2>
+      <p>Write a new entry below. You will need an email verification code to submit it. Drafts are not saved.</p>
+      <form #shayariForm="ngForm" (ngSubmit)="submitShayari()">
+        <label for="shayari-text">Shayari</label>
+        <textarea id="shayari-text" name="shayariText" [(ngModel)]="draftText" rows="7" required></textarea>
+        <div class="shayari-editor-fields">
+          <div>
+            <label for="shayari-type">Type</label>
+            <input id="shayari-type" name="shayariType" [(ngModel)]="draftType" type="text" required>
+          </div>
+          <div>
+            <label for="shayari-language">Language</label>
+            <select id="shayari-language" name="shayariLanguage" [(ngModel)]="draftLanguage" required>
+              <option value="" disabled>Select a language</option>
+              <option value="English">English</option>
+              <option value="Marathi">Marathi</option>
+              <option value="Hindi">Hindi</option>
+            </select>
+          </div>
+          <div>
+            <label for="shayari-date">Date</label>
+            <input id="shayari-date" name="shayariDate" [(ngModel)]="draftDate" type="date" min="0001-01-01" max="9999-12-31" required>
+            @if (formattedDraftDate) {
+              <small>{{ formattedDraftDate }}</small>
+            }
+          </div>
+        </div>
+        <button class="shayari-verify-button" type="submit" [disabled]="shayariForm.invalid || !!verifiedUser.shayariIngestState()?.blocked">Submit Shayari</button>
+        @if (draftMessage) {
+          <p class="shayari-editor-message" role="status">{{ draftMessage }}</p>
+        }
+      </form>
+    </section>
+    <dialog #otpDialog class="otp-dialog" aria-labelledby="otp-title" aria-describedby="otp-description" (cancel)="onOtpCancel($event)">
+      <button class="otp-close" type="button" aria-label="Close verification dialog" (click)="closeOtpDialog()" [disabled]="busy">×</button>
+      <p class="otp-eyebrow">Admin verification</p>
+      <h2 id="otp-title">One more <em>step.</em></h2>
+      <p id="otp-description">Enter the six-digit code sent to your authorized Google email. The code is verified when you submit your shayari.</p>
+      @if (busy) {
+        <p role="status">{{ requestingOtp ? 'Sending your code…' : 'Verifying and submitting…' }}</p>
+      }
+      @if (otpMessage) {
+        <p class="otp-message" role="status">{{ otpMessage }}</p>
+      }
+      @if (otpError) {
+        <p class="otp-error" role="alert">{{ otpError }}</p>
+      }
+      <label for="shayari-otp">Verification code</label>
+      <input id="shayari-otp" name="shayariOtp" [(ngModel)]="otp" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" (keydown.enter)="submitOtp()" [disabled]="busy || !otpAvailable || !!verifiedUser.shayariIngestState()?.blocked">
+      @if (otpAvailable) {
+        <small>Code expires in {{ otpRemaining }} seconds.</small>
+      }
+      <div class="otp-actions">
+        <button class="shayari-verify-button" type="button" (click)="submitOtp()" [disabled]="busy || !otpAvailable || !!verifiedUser.shayariIngestState()?.blocked">Verify and submit</button>
+        <button class="otp-resend" type="button" (click)="requestOtp()" [disabled]="busy || resendWait > 0 || !!verifiedUser.shayariIngestState()?.blocked">
+          {{ resendWait > 0 ? 'Request another code in ' + resendWait + 's' : 'Request another code' }}
+        </button>
+      </div>
+    </dialog>
+
+<!-- MARKER: SHAYARI_EDITOR_TEMPLATE_END -->

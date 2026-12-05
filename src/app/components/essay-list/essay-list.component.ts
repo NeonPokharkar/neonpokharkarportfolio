@@ -12,68 +12,9 @@ import { EssayIndexItem, isEssayIndexItem, isEssayListResponse } from '../../uti
   selector: 'app-essay-list',
   standalone: true,
   imports: [RouterLink, VerificationDialogComponent],
-  template: `
-    <main class="essay-list-page">
-      <p class="eyebrow"><span class="eyebrow-line"></span> Notes from the process</p>
-      <h1>Blog and thought <em>essays.</em></h1>
-      @if (verifiedUser.ready() && verifiedUser.user()?.isAdmin === true) {
-        <button class="essay-admin-button" type="button" (click)="addEssay()">Add New Essay</button>
-      }
-      @if (loadError) {
-        <p class="essay-load-error" role="alert">{{ loadError }}</p>
-      }
-      @if (authLoadError) {
-        <p class="essay-load-error" role="alert">{{ authLoadError }}</p>
-      }
-      @if (essays.length) {
-        <div class="essay-list-grid">
-          @for (essay of essays; track essay.slug) {
-            <article class="essay-list-card" data-context-category="essay" [attr.data-context-key]="essay.slug">
-              <p>{{ essay.category }}</p>
-              <h2><a [routerLink]="['/essays', essay.slug]" target="_blank" rel="noreferrer">{{ essay.title }} <span aria-hidden="true">↗</span></a></h2>
-              <small>By {{ essay.author }}</small>
-              <div>{{ essay.summary }}</div>
-            </article>
-          }
-          @if (verifiedUser.ready() && !verifiedUser.user()) {
-            <article class="essay-list-card essay-signin-card">
-              <p>More to read</p>
-              <h2>Tell me who you are to read more of my essays.</h2>
-              <button class="essay-admin-button" type="button" (click)="openSignIn()">Continue with Google</button>
-            </article>
-          }
-        </div>
-      } @else if (!loadError) {
-        <p class="essay-load-error" role="status">No essays are available right now.</p>
-      }
-    </main>
-    <app-verification-dialog context="essay" [autoOpen]="false" />
-  `,
-  styles: [`
-    .essay-list-page { margin: 0 auto; max-width: 1080px; padding: 110px 28px 120px; }
-    .essay-list-page h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(48px, 8vw, 92px); letter-spacing: -.07em; line-height: .95; margin: 0; max-width: 760px; }
-    .essay-list-page h1 em { color: #f45b36; font-style: normal; }
-    .essay-admin-button { background: transparent; border: 1px solid #f45b36; border-radius: 6px; color: #f45b36; cursor: pointer; font: inherit; font-size: 13px; font-weight: 700; margin-top: 30px; padding: 13px 18px; transition: background-color .18s ease, color .18s ease; }
-    .essay-admin-button:hover { background: #f45b36; color: #1c1b1a; }
-    .essay-admin-button:focus-visible { outline: 2px solid #f45b36; outline-offset: 4px; }
-    .essay-list-grid { display: grid; gap: 16px; grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 85px; }
-    .essay-list-card { border: 1px solid #d8d3ca; min-height: 210px; min-width: 0; padding: 28px 32px; }
-    .essay-list-card:nth-child(odd), .essay-list-card:nth-child(even) { border-right: 1px solid #d8d3ca; padding-left: 32px; padding-right: 32px; }
-    .essay-list-card > p { color: #716f6a; font-size: 11px; font-weight: 700; letter-spacing: .12em; margin: 0 0 35px; text-transform: uppercase; }
-    .essay-list-card h2 { font-family: 'Space Grotesk', sans-serif; font-size: 27px; letter-spacing: -.04em; margin: 0 0 12px; }
-    .essay-list-card h2 a { color: inherit; text-decoration: none; }
-    .essay-list-card h2 a:hover { color: #f45b36; }
-    .essay-list-card div { color: #716f6a; font-size: 14px; line-height: 1.6; max-width: 400px; overflow-wrap: anywhere; }
-    .essay-list-card small { color: #1c1b1a; display: block; font-size: 12px; margin-bottom: 10px; }
-    .essay-signin-card h2 { font-size: 24px; line-height: 1.2; max-width: 360px; }
-    .essay-signin-card .essay-admin-button { margin-top: 22px; }
-    .essay-load-error { color: #b3261e; margin-top: 50px; }
-    @media (max-width: 800px) {
-      .essay-list-page { padding: 75px 20px 90px; }
-      .essay-list-grid { grid-template-columns: 1fr; margin-top: 60px; }
-      .essay-list-card:nth-child(odd), .essay-list-card:nth-child(even) { border-right: 0; padding-left: 0; padding-right: 0; }
-    }
-  `]
+  // MARKER: ESSAY_LIST_EXTERNAL_VIEW - Load the component template and styles from adjacent files
+  templateUrl: './essay-list.component.html',
+  styleUrl: './essay-list.component.css'
 })
 export class EssayListComponent implements OnDestroy {
   protected essays: EssayIndexItem[] = [];

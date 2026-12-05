@@ -1,0 +1,90 @@
+<!-- MARKER: ESSAY_EDITOR_TEMPLATE_START - Component template -->
+
+    <section class="essay-editor" aria-labelledby="essay-editor-title">
+      <h2 id="essay-editor-title">{{ essay ? 'Edit this essay.' : 'Add a new essay.' }}</h2>
+      <p>Paste your document into the writing area, then save it with an email verification code.</p>
+      @if (verifiedUser.shayariIngestState()?.blocked; as reason) {
+        <p class="essay-editor-error" role="alert">
+          @if (reason === 'lockout') {
+            Ingestion is locked on the server. An administrator must reset the OTP lock there.
+          } @else if (reason === 'forbidden') {
+            This account is not authorized to ingest essays.
+          } @else if (reason === 'coordination') {
+            Admin mode is unavailable because session coordination failed. Check your browser storage settings.
+          } @else {
+            Admin mode is disabled for this session after unsuccessful verification attempts.
+          }
+        </p>
+      }
+      <form (ngSubmit)="saveDraft()">
+        <label for="essay-title-input">Title</label>
+        <input id="essay-title-input" name="title" [(ngModel)]="title" type="text" required [disabled]="busy">
+        <label for="essay-category-input">Category</label>
+        <input id="essay-category-input" name="category" [(ngModel)]="category" type="text" required [disabled]="busy">
+        <label for="essay-body-input">Essay</label>
+        <div
+          #bodyEditor
+          id="essay-body-input"
+          class="essay-editor-body"
+          contenteditable="true"
+          role="textbox"
+          aria-multiline="true"
+          aria-label="Essay content"
+          [attr.aria-disabled]="busy"
+          [attr.contenteditable]="busy ? 'false' : 'true'"
+          [innerHTML]="initialHtml"
+          (input)="captureHtml($event)"></div>
+        @if (formError) {
+          <p class="essay-editor-error" role="alert">{{ formError }}</p>
+        }
+        @if (formMessage) {
+          <p class="essay-editor-message" role="status">{{ formMessage }}</p>
+        }
+        <div class="essay-editor-actions">
+          <button class="essay-editor-save" type="submit" [disabled]="busy || !!verifiedUser.shayariIngestState()?.blocked">
+            {{ essay ? 'Save changes' : 'Save essay' }}
+          </button>
+          <button class="essay-editor-cancel" type="button" (click)="cancel()" [disabled]="busy">Cancel</button>
+        </div>
+      </form>
+    </section>
+    <dialog #otpDialog class="essay-otp-dialog" aria-labelledby="essay-otp-title" (cancel)="onOtpCancel($event)">
+      <p class="essay-otp-eyebrow">Admin verification</p>
+      <h2 id="essay-otp-title">One more <em>step.</em></h2>
+      <p>A one-time code will be sent to your authorized Google email. It expires in five minutes and is required to save this essay.</p>
+      @if (busy) {
+        <p role="status">{{ requestingOtp ? 'Sending your code…' : 'Saving your essay…' }}</p>
+      }
+      @if (otpMessage) {
+        <p class="essay-editor-message" role="status">{{ otpMessage }}</p>
+      }
+      @if (otpError) {
+        <p class="essay-editor-error" role="alert">{{ otpError }}</p>
+      }
+      <label for="essay-otp-input">Verification code</label>
+      <input
+        id="essay-otp-input"
+        name="essayOtp"
+        [(ngModel)]="otp"
+        type="text"
+        inputmode="numeric"
+        autocomplete="one-time-code"
+        maxlength="6"
+        pattern="[0-9]{6}"
+        (keydown.enter)="submitOtp()"
+        [disabled]="busy || !otpAvailable || !!verifiedUser.shayariIngestState()?.blocked">
+      @if (otpAvailable) {
+        <small>Code expires in {{ otpRemaining }} seconds.</small>
+      }
+      <div class="essay-editor-actions">
+        <button class="essay-editor-save" type="button" (click)="submitOtp()" [disabled]="busy || !otpAvailable || !!verifiedUser.shayariIngestState()?.blocked">
+          Verify and save
+        </button>
+        <button class="essay-editor-cancel" type="button" (click)="requestOtp()" [disabled]="busy || resendWait > 0 || !!verifiedUser.shayariIngestState()?.blocked">
+          {{ resendWait > 0 ? 'Request another code in ' + resendWait + 's' : 'Request another code' }}
+        </button>
+        <button class="essay-editor-cancel" type="button" (click)="closeOtpDialog()" [disabled]="busy">Cancel</button>
+      </div>
+    </dialog>
+
+<!-- MARKER: ESSAY_EDITOR_TEMPLATE_END -->

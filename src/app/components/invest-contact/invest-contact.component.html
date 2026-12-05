@@ -1,0 +1,50 @@
+<!-- MARKER: INVEST_CONTACT_TEMPLATE_START - Component template -->
+
+    <main class="invest-page" data-context-category="invest" data-context-key="overview">
+      <p class="eyebrow"><span class="eyebrow-line"></span> Open to meaningful conversations</p>
+      <h1>Let's talk about <em>what comes next.</em></h1>
+      <p class="invest-intro">Share a little context and I’ll help turn the conversation into a clear next step.</p>
+      @if (loadError) {
+        <p class="invest-load-error">{{ loadError }}</p>
+      } @else if (manifest) {
+        <form class="invest-form" (ngSubmit)="openEmailDraft()">
+          <label>
+            Your name
+            <input name="name" type="text" [(ngModel)]="formValues['name']" required placeholder="Your full name">
+          </label>
+          <label>
+            Your email
+            <input name="email" type="email" [(ngModel)]="formValues['email']" required placeholder="you@example.com">
+          </label>
+          <label>
+            Reason for reaching out
+            <select name="reason" [(ngModel)]="selectedReason" (ngModelChange)="resetReasonFields()" required>
+              <option value="" disabled>Select a reason</option>
+              @for (reason of manifest.reasons; track reason.value) {
+                <option [value]="reason.value">{{ reason.label }}</option>
+              }
+            </select>
+          </label>
+          @if (activeReason) {
+            <div class="invest-reason-fields">
+              @for (field of activeReason.fields; track field.key) {
+                <label>
+                  {{ field.label }}
+                  @if (field.type === 'textarea') {
+                    <textarea [name]="field.key" [(ngModel)]="formValues[field.key]" [required]="field.required ?? false" rows="4" [placeholder]="field.placeholder ?? ''"></textarea>
+                  } @else {
+                    <input [name]="field.key" [type]="field.type" [(ngModel)]="formValues[field.key]" [required]="field.required ?? false" [placeholder]="field.placeholder ?? ''">
+                  }
+                </label>
+              }
+            </div>
+          }
+          @if (formError) {
+            <p class="invest-form-error" role="alert">{{ formError }}</p>
+          }
+          <button class="button button-dark" type="submit">Open Gmail draft <span aria-hidden="true">↗</span></button>
+        </form>
+      }
+    </main>
+
+<!-- MARKER: INVEST_CONTACT_TEMPLATE_END -->

@@ -1,0 +1,37 @@
+<!-- MARKER: VERIFICATION_DIALOG_TEMPLATE_START - Component template -->
+
+    @if (autoOpen && verifiedUser.ready() && !verifiedUser.user()) {
+      @if (prompt) {
+        <button class="verify-button trigger" type="button" (click)="open()">{{ prompt.trigger }}</button>
+      } @else if (promptError) {
+        <button class="verify-button trigger" type="button" (click)="open()">Try verification again</button>
+      }
+    }
+    <dialog #dialog class="verification-dialog" aria-labelledby="verification-dialog-title" aria-describedby="verification-dialog-description" (cancel)="onCancel($event)">
+      <button class="dialog-close" type="button" (click)="close()" [disabled]="verifying" aria-label="Close verification dialog">×</button>
+      @if (prompt; as copy) {
+        <p class="dialog-eyebrow">{{ copy.eyebrow }}</p>
+        <h2 id="verification-dialog-title">{{ copy.title }}<br><em>{{ copy.accent }}</em></h2>
+        <p id="verification-dialog-description">{{ copy.description }}</p>
+        @if (!signInReady) {
+          <button class="verify-button" type="button" (click)="prepareGoogleSignIn()" [disabled]="preparingSignIn || verifying">
+            {{ preparingSignIn ? 'Loading Google Sign-In…' : 'Continue with Google' }}
+          </button>
+        }
+      } @else {
+        <h2 id="verification-dialog-title">Verification</h2>
+        <p id="verification-dialog-description" [attr.role]="promptError ? 'alert' : 'status'">{{ promptError || 'Loading verification...' }}</p>
+        @if (promptError) {
+          <button class="verify-button" type="button" (click)="loadPrompt()">Try again</button>
+        }
+      }
+      <div #googleSignIn class="google-signin" [hidden]="verifying"></div>
+      @if (verifying) {
+        <p role="status">Verifying…</p>
+      }
+      @if (verificationError) {
+        <p class="verification-error" role="alert">{{ verificationError }}</p>
+      }
+    </dialog>
+
+<!-- MARKER: VERIFICATION_DIALOG_TEMPLATE_END -->

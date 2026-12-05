@@ -101,6 +101,20 @@ Every important section in your code has a **marker comment**:
 | `ESSAY_EDITOR_OUTLET_COMPONENT` | Lazy essay editor outlet | `src/app/components/essay-editor-outlet/essay-editor-outlet.component.ts` | Essay editor loading |
 | `ESSAY_PAGE_COMPONENT` | Essay page | `src/app/components/essay-page/essay-page.component.ts` | Essay page |
 | `DUMMY_PAGE_COMPONENT` | Shared informational pages | `src/app/components/dummy-page/dummy-page.component.ts` | Informational pages |
+| `DUMMY_PAGE_EXTERNAL_VIEW`, `DUMMY_PAGE_TEMPLATE_START/END`, `DUMMY_PAGE_STYLES_START/END` | External view files | `src/app/components/dummy-page/` | Dummy page view |
+| `ESSAY_EDITOR_EXTERNAL_VIEW`, `ESSAY_EDITOR_TEMPLATE_START/END`, `ESSAY_EDITOR_STYLES_START/END` | External view files | `src/app/components/essay-editor/` | Essay editor view |
+| `ESSAY_EDITOR_OUTLET_EXTERNAL_VIEW`, `ESSAY_EDITOR_OUTLET_TEMPLATE_START/END`, `ESSAY_EDITOR_OUTLET_STYLES_START/END` | External view files | `src/app/components/essay-editor-outlet/` | Essay editor outlet view |
+| `ESSAY_LIST_EXTERNAL_VIEW`, `ESSAY_LIST_TEMPLATE_START/END`, `ESSAY_LIST_STYLES_START/END` | External view files | `src/app/components/essay-list/` | Essay list view |
+| `ESSAY_PAGE_EXTERNAL_VIEW`, `ESSAY_PAGE_TEMPLATE_START/END`, `ESSAY_PAGE_STYLES_START/END` | External view files | `src/app/components/essay-page/` | Essay page view |
+| `HOBBY_LIST_EXTERNAL_VIEW`, `HOBBY_LIST_TEMPLATE_START/END`, `HOBBY_LIST_STYLES_START/END` | External view files | `src/app/components/hobby-list/` | Gallery view |
+| `HOME_ROUTE_EXTERNAL_VIEW`, `HOME_ROUTE_TEMPLATE_START/END`, `HOME_ROUTE_STYLES_START/END` | External view files | `src/app/components/home-route/` | Home route view |
+| `INVEST_CONTACT_EXTERNAL_VIEW`, `INVEST_CONTACT_TEMPLATE_START/END`, `INVEST_CONTACT_STYLES_START/END` | External view files | `src/app/components/invest-contact/` | Contact view |
+| `LEGAL_PAGE_EXTERNAL_VIEW`, `LEGAL_PAGE_TEMPLATE_START/END`, `LEGAL_PAGE_STYLES_START/END` | External view files | `src/app/components/legal-page/` | Legal page view |
+| `PROJECT_LIST_EXTERNAL_VIEW`, `PROJECT_LIST_TEMPLATE_START/END`, `PROJECT_LIST_STYLES_START/END` | External view files | `src/app/components/project-list/` | Projects view |
+| `SHAYARI_EXTERNAL_VIEW`, `SHAYARI_TEMPLATE_START/END`, `SHAYARI_STYLES_START/END` | External view files | `src/app/components/shayari/` | Shayari view |
+| `SHAYARI_EDITOR_EXTERNAL_VIEW`, `SHAYARI_EDITOR_TEMPLATE_START/END`, `SHAYARI_EDITOR_STYLES_START/END` | External view files | `src/app/components/shayari-editor/` | Shayari editor view |
+| `VERIFICATION_DIALOG_EXTERNAL_VIEW`, `VERIFICATION_DIALOG_TEMPLATE_START/END`, `VERIFICATION_DIALOG_STYLES_START/END` | External view files | `src/app/components/verification-dialog/` | Verification view |
+| `COMPONENT_EXTERNAL_VIEW_TEST` | Verify each component has adjacent view files | `scripts/static.test.mjs` | Component layout |
 
 ### Bundled JSON data
 
@@ -151,8 +165,8 @@ Every important section in your code has a **marker comment**:
 | `AUTH_BACKEND_ENDPOINTS_START/END` | Resolve heartbeat and logout endpoints | `src/app/services/verified-user.service.ts` | Session API calls |
 | `BACKEND_CONFIG_TESTS` | Validate profile URL resolution | `scripts/backend-config.test.mjs` | Configuration tests |
 | `CONFIGURED_MCP_ROUTES_TEST` | Verify each configured MCP route | `scripts/webmcp-chat.test.mjs` | Chat configuration tests |
-| `ESSAY_CONFIG_TEST_FIXTURE` | Supply configured essay routes in tests | `scripts/essay-ingest.test.mjs` | Essay tests |
-| `SHAYARI_CONFIG_TEST_FIXTURE` | Supply configured shayari routes in tests | `scripts/shayari-ingest.test.mjs` | Shayari tests |
+| `ESSAY_CONFIG_TEST_FIXTURE` | Supply configured essay routes in tests | `src/app/components/essay-editor/essay-editor.component.test.mjs` | Essay tests |
+| `SHAYARI_CONFIG_TEST_FIXTURE` | Supply configured shayari routes in tests | `src/app/components/shayari-editor/shayari-editor.component.test.mjs` | Shayari tests |
 | `AUTH_CONFIG_TEST_FIXTURE` | Supply configured authentication routes in tests | `scripts/shayari-auth.test.mjs` | Authentication tests |
 | `CHAT_CONNECTION_DIAGNOSTICS` | Explain browser-hidden network and CORS errors | `src/app/utility/webmcp-chat.ts` | Chat connection errors |
 | `CHAT_CONNECTION_DIAGNOSTICS_TEST` | Verify connection and unreadable-response errors | `scripts/webmcp-chat.test.mjs` | Chat error tests |
@@ -199,12 +213,12 @@ Every important section in your code has a **marker comment**:
 | `THEME_INITIALIZATION_AND_APPLICATION` | Theme detection & storage | Theme persistence | ~615 |
 | `CHAT_SYSTEM_END` | Chat API integration | Chat behavior | ~760 |
 
-### Project page (`src/app/components/project-list/project-list.component.ts`)
+### Project page
 
-| Marker | Purpose | Edit For |
-|--------|---------|----------|
-| `PROJECT_MEDIA_LAZY` | Lazy-load project gallery images | Gallery markup |
-| `PROJECT_MEDIA_OBSERVER_START/END` | Prepare animated previews near the viewport | Gallery loading behavior |
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `PROJECT_MEDIA_LAZY` | Lazy-load project gallery images | `src/app/components/project-list/project-list.component.html` | Gallery markup |
+| `PROJECT_MEDIA_OBSERVER_START/END` | Prepare animated previews near the viewport | `src/app/components/project-list/project-list.component.ts` | Gallery loading behavior |
 
 ### HTML Template (`src/app/main/app.component.html`)
 

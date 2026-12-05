@@ -1,0 +1,39 @@
+<!-- MARKER: ESSAY_LIST_TEMPLATE_START - Component template -->
+
+    <main class="essay-list-page">
+      <p class="eyebrow"><span class="eyebrow-line"></span> Notes from the process</p>
+      <h1>Blog and thought <em>essays.</em></h1>
+      @if (verifiedUser.ready() && verifiedUser.user()?.isAdmin === true) {
+        <button class="essay-admin-button" type="button" (click)="addEssay()">Add New Essay</button>
+      }
+      @if (loadError) {
+        <p class="essay-load-error" role="alert">{{ loadError }}</p>
+      }
+      @if (authLoadError) {
+        <p class="essay-load-error" role="alert">{{ authLoadError }}</p>
+      }
+      @if (essays.length) {
+        <div class="essay-list-grid">
+          @for (essay of essays; track essay.slug) {
+            <article class="essay-list-card" data-context-category="essay" [attr.data-context-key]="essay.slug">
+              <p>{{ essay.category }}</p>
+              <h2><a [routerLink]="['/essays', essay.slug]" target="_blank" rel="noreferrer">{{ essay.title }} <span aria-hidden="true">↗</span></a></h2>
+              <small>By {{ essay.author }}</small>
+              <div>{{ essay.summary }}</div>
+            </article>
+          }
+          @if (verifiedUser.ready() && !verifiedUser.user()) {
+            <article class="essay-list-card essay-signin-card">
+              <p>More to read</p>
+              <h2>Tell me who you are to read more of my essays.</h2>
+              <button class="essay-admin-button" type="button" (click)="openSignIn()">Continue with Google</button>
+            </article>
+          }
+        </div>
+      } @else if (!loadError) {
+        <p class="essay-load-error" role="status">No essays are available right now.</p>
+      }
+    </main>
+    <app-verification-dialog context="essay" [autoOpen]="false" />
+
+<!-- MARKER: ESSAY_LIST_TEMPLATE_END -->

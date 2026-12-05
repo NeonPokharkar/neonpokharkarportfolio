@@ -56,6 +56,16 @@ Every important section in your code has a **marker comment**:
 
 ## 📍 All Markers by File
 
+### Contextual suggestions API
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `QUESTION_SUGGESTIONS_API_START/END` | Request and validate public API suggestions | `src/app/utility/question-suggestions.ts` | API contract and errors |
+| `CONTEXT_SUGGESTION_REQUEST` | Track cancellation of an active request | `src/app/main/app.component.ts` | Request lifecycle |
+| `CONTEXT_SUGGESTIONS_LOADING_START/END` | Replace local questions when the active request succeeds | `src/app/main/app.component.ts` | Palette loading and fallback |
+| `CONTEXT_SUGGESTIONS_STATUS` | Announce request status in the palette | `src/app/main/app.component.html` | Loading and error messages |
+| `QUESTION_SUGGESTIONS_TESTS` | Exercise API requests, failures, and palette lifecycle | `scripts/question-suggestions.test.mjs` | Suggestions regression tests |
+
 ### Mobile drawer profile
 
 | Marker | Purpose | File | Edit For |

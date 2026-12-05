@@ -15,6 +15,7 @@ import { OneShotVoiceCapture } from '../utility/speech-recognition';
 import { bundledAsset } from '../utility/bundled-assets';
 import { safeApiError, safeErrorDetail } from '../utility/safe-error';
 import { ChatTurnScroll } from '../utility/chat-turn-scroll';
+import { QuestionSuggestionsError, requestQuestionSuggestions } from '../utility/question-suggestions';
 
 // MARKER: INTERFACES_SECTION - Data structure definitions for portfolio content
 interface PortfolioItem {
@@ -338,6 +339,7 @@ export class AppComponent implements OnDestroy {
   ngOnDestroy(): void {
     this.closeMobileVoiceSession(false);
     this.stopEmbeddedVoice();
+    this.contextSuggestionRequest?.abort();
     this.unregisterPortfolioTools();
     this.chatSessionSync?.close();
     this.cancelContextHover();
@@ -381,6 +383,8 @@ export class AppComponent implements OnDestroy {
   private contextStatusTimer: ReturnType<typeof setTimeout> | undefined;
   private readonly contextQuestions: Promise<ContextQuestions | null>;
   private contextRequestId = 0;
+  // MARKER: CONTEXT_SUGGESTION_REQUEST - Cancel obsolete requests when the palette closes
+  private contextSuggestionRequest: AbortController | null = null;
   protected contextHint: { x: number; y: number } | null = null;
   private contextHintTimer: ReturnType<typeof setTimeout> | undefined;
   private lastContextRightClick: number | null = null;
@@ -1154,10 +1158,6 @@ export class AppComponent implements OnDestroy {
         !context.isConnected || !this.canUseContextMenu() || window.getSelection()?.toString()) {
       return;
     }
-    if (!manifest) {
-      this.contextStatus = 'Contextual questions could not be loaded. Please reload the page to try again.';
-      return;
-    }
     const article = context.closest('article');
     const subject = article ?? context;
     const title = (subject.dataset['contextTitle'] || subject.querySelector<HTMLElement>('h1, h2, h3')?.innerText ||
@@ -1183,8 +1183,8 @@ export class AppComponent implements OnDestroy {
       category = 'general';
     }
     const key = subject.dataset['contextKey'] || identified?.dataset['contextKey'] || subject.id || title;
-    const group = manifest[category];
-    const specific = Object.hasOwn(group.specific, key) ? group.specific[key] : [];
+    const group = manifest?.[category];
+    const specific = group && Object.hasOwn(group.specific, key) ? group.specific[key] : [];
     const render = (questions: string[]): string[] =>
       [...new Set(questions.map((question) => question.replaceAll('{topic}', topic)))];
     const shuffle = (questions: string[]): string[] => {
@@ -1195,24 +1195,55 @@ export class AppComponent implements OnDestroy {
       return questions;
     };
     const itemQuestions = shuffle(render(specific));
-    const genericQuestions = shuffle(render(group.generic)).filter((question) => !itemQuestions.includes(question));
+    const genericQuestions = shuffle(render(group?.generic ?? [])).filter((question) => !itemQuestions.includes(question));
     const questions = shuffle([...itemQuestions, ...genericQuestions].slice(0, 5));
-    if (questions.length < 5) {
-      console.error('Not enough distinct contextual questions for the selected category.');
-      this.contextStatus = 'Could not load enough distinct questions for this content.';
-      return;
-    }
     this.contextPreviousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     if (this.contextStatusTimer !== undefined) {
       clearTimeout(this.contextStatusTimer);
       this.contextStatusTimer = undefined;
     }
-    this.contextStatus = '';
+    this.contextStatus = 'Loading AI-generated suggestions...';
     this.contextMenu = { title: topic, questions };
     setTimeout(() => document.querySelector<HTMLElement>('.context-dialog')?.focus());
+    // MARKER: CONTEXT_SUGGESTIONS_LOADING_START - Replace local questions only for the active palette
+    const controller = new AbortController();
+    this.contextSuggestionRequest = controller;
+    const rawApiTopic = category === 'experience' && subject.dataset['contextKey']
+      ? `${category} ${title} at ${subject.dataset['contextKey']}`
+      : `${category} ${topic}`;
+    const apiTopic = [...rawApiTopic].slice(0, 300).join('').trim();
+    try {
+      const suggestions = await requestQuestionSuggestions(this.apiProfile, apiTopic, controller.signal);
+      if (this.contextSuggestionRequest !== controller || !this.contextMenu) {
+        return;
+      }
+      this.contextMenu.questions = suggestions;
+      this.contextStatus = 'AI-generated questions may be inaccurate.';
+    } catch (error) {
+      if (controller.signal.aborted || this.contextSuggestionRequest !== controller || !this.contextMenu) {
+        return;
+      }
+      console.error('Could not load AI-generated contextual questions.', safeErrorDetail(error));
+      const fallback = questions.length ? ' Showing local questions.' : '';
+      if (error instanceof QuestionSuggestionsError && error.status === 429) {
+        const retry = error.retryAfterSeconds !== undefined
+          ? ` Try again in ${error.retryAfterSeconds} seconds.`
+          : ' Try again later.';
+        this.contextStatus = `Question suggestion rate limit exceeded.${retry}${fallback}`;
+      } else {
+        this.contextStatus = `AI-generated suggestions are unavailable.${fallback}`;
+      }
+    } finally {
+      if (this.contextSuggestionRequest === controller) {
+        this.contextSuggestionRequest = null;
+      }
+    }
+    // MARKER: CONTEXT_SUGGESTIONS_LOADING_END
   }
 
   protected closeContextMenu(): void {
+    this.contextSuggestionRequest?.abort();
+    this.contextSuggestionRequest = null;
     if (!this.contextMenu) {
       return;
     }

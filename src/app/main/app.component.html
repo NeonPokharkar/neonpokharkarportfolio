@@ -409,8 +409,9 @@
         }
       </div>
       <p class="context-hint" id="context-hint">Esc or right-click to close · Double right-click to pause hover · Alt + Q to reopen</p>
+      <!-- MARKER: CONTEXT_SUGGESTIONS_STATUS - Announce loading, generated content, and request failures -->
       @if (contextStatus) {
-        <p class="context-error" role="alert">{{ contextStatus }}</p>
+        <p class="context-error" role="status" aria-live="polite">{{ contextStatus }}</p>
       }
     </section>
   </div>

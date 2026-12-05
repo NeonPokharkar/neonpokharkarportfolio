@@ -56,6 +56,8 @@ expanded chat uses `intelliChat`; embedded chat uses `mcpChat`, `mcpChatTools`
 and `mcpChatContext`. Angular's build and development server derive the CSP
 `connect-src` backend origin from the profile. Rebuild or restart the development
 server after changing it. The backend must still allow the site's origin via CORS.
+Contextual question suggestions use the fixed `/question-suggestions` path on
+the same backend origin; localhost:8000 is only used when that origin is configured.
 The CSP builder uses Angular's experimental index transformation hooks; check
 the build and development server when upgrading Angular.
 The production build prints suggested hosting headers from its generated CSP.
@@ -152,12 +154,20 @@ To use it on another page, add a context there, include
 `VerifiedUserService.ready()` and `user()`. Adding JSON alone does not enable a
 prompt on a route.
 
-On desktop, hovering over portfolio content briefly opens contextual questions.
-Select one to open the chat and send it; press Escape, right-click, or click outside to close. Alt+Q also opens
-the questions for the content under the pointer. Double right-click while the
-menu is open to pause automatic hover questions for this tab, including after a
-reload. Press Alt+Q over content to resume. Edit `src/assets/context-questions.json` to add or change
-question templates. Each of `project`, `experience`, `essay`, `education`,
+On desktop, hovering over portfolio content may show a hint. Press Alt+Q or
+double right-click over content to open contextual questions. Select one to
+open chat and send it; press Escape, right-click, or click outside to close.
+The palette initially shows local templates while requesting five AI-generated
+questions for the content's category and heading. Generated questions may be
+inaccurate. If the request fails or the separate 25-requests-per-IP rolling
+24-hour limit is reached, the palette reports the error and keeps the local
+questions. The public API stores submitted topics and generated questions, so
+do not use sensitive content as a topic. It requires no sign-in. For cross-origin
+requests, the backend must expose `Retry-After` via CORS for the palette to show
+the retry delay.
+
+Local question templates are in `src/assets/context-questions.json`. Each of
+`project`, `experience`, `essay`, `education`,
 `vision`, `gallery`, `links`, `invest`, `home`, and `general` has a `generic`
 array and a `specific` object. The generic array needs at least five distinct
 non-empty questions. Specific lists can be any length, including empty. For example:

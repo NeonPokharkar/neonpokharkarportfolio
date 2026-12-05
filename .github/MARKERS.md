@@ -63,6 +63,9 @@ Every important section in your code has a **marker comment**:
 | `MOBILE_DRAWER_PROFILE_START/END` | Show signed-in account details and sign-out in the drawer | `src/app/main/app.component.html` | Drawer account options |
 | `MOBILE_DRAWER_PROFILE_STYLES` | Hide drawer account options on desktop | `src/app/main/app.component.css` | Desktop visibility |
 | `MOBILE_DRAWER_PROFILE_LAYOUT` | Lay out account options and scrollable drawer items | `src/app/main/app.component.css` | Mobile drawer appearance |
+| `MOBILE_DRAWER_RESUME_START/END` | Offer download or email at the end of the drawer | `src/app/main/app.component.html` | Drawer resume action |
+| `MOBILE_DRAWER_RESUME_VISIBILITY` | Hide the drawer resume action on desktop | `src/app/main/app.component.css` | Desktop visibility |
+| `MOBILE_DRAWER_RESUME_LAYOUT` | Style and position the drawer resume action | `src/app/main/app.component.css` | Mobile drawer appearance |
 
 ### Shared day and night theme
 

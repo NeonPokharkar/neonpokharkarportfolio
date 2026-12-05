@@ -50,6 +50,8 @@ nav { display: flex; gap: 28px; }
 .menu-toggle, .nav-backdrop, .nav-drawer-header { display: none; }
 /* MARKER: MOBILE_DRAWER_PROFILE_STYLES - Hide drawer account options outside the mobile layout */
 .nav-drawer-profile { display: none; }
+/* MARKER: MOBILE_DRAWER_RESUME_VISIBILITY - Keep the drawer resume action out of desktop navigation */
+.nav-drawer-resume { display: none; }
 nav a, .header-link { font-size: 13px; font-weight: 600; }
 nav a { color: var(--theme-muted-ink); position: relative; transition: color .2s ease; }
 nav a:hover { color: var(--theme-ink); }
@@ -362,6 +364,11 @@ footer a { color: var(--theme-ink); font-weight: 700; }
   .nav-drawer-profile-identity { align-items: center; display: flex; font-size: 13px; gap: 10px; overflow-wrap: anywhere; }
   .nav-drawer-profile .profile-relationship { padding: 10px 0 4px; white-space: normal; }
   .nav-drawer-profile .profile-signout { margin-top: 6px; }
+  /* MARKER: MOBILE_DRAWER_RESUME_LAYOUT - Place the resume action after the navigation links */
+  .nav-drawer-resume { display: block; flex-shrink: 0; margin-top: auto; padding-top: 24px; }
+  .nav-drawer-resume > a, .nav-drawer-resume > button { background: var(--theme-accent); border: 0; border-radius: 6px; color: var(--theme-ink); cursor: pointer; display: block; font: inherit; font-size: 13px; font-weight: 700; padding: 14px 18px; text-align: center; text-decoration: none; width: 100%; }
+  .nav-drawer-resume > :is(a, button):focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 3px; }
+  .nav-drawer-resume > button:disabled { cursor: wait; opacity: .65; }
   .header-link { display: none; }
   .header-actions { margin-left: auto; }
 }

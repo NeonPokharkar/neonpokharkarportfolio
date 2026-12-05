@@ -56,6 +56,17 @@
     <a routerLink="/gallery" routerLinkActive="active" (click)="closeMenu()">Hobbies<span class="nav-astronaut" aria-hidden="true"><span class="nav-astronaut-helmet"></span><span class="nav-astronaut-body"></span><span class="nav-astronaut-arm nav-astronaut-arm-left"></span><span class="nav-astronaut-arm nav-astronaut-arm-right"></span><span class="nav-astronaut-leg nav-astronaut-leg-left"></span><span class="nav-astronaut-leg nav-astronaut-leg-right"></span></span></a>
     <a routerLink="/invest" routerLinkActive="active" (click)="closeMenu()">Invest<span class="nav-astronaut" aria-hidden="true"><span class="nav-astronaut-helmet"></span><span class="nav-astronaut-body"></span><span class="nav-astronaut-arm nav-astronaut-arm-left"></span><span class="nav-astronaut-arm nav-astronaut-arm-right"></span><span class="nav-astronaut-leg nav-astronaut-leg-left"></span><span class="nav-astronaut-leg nav-astronaut-leg-right"></span></span></a>
     <a routerLink="/links" routerLinkActive="active" (click)="closeMenu()">Links<span class="nav-astronaut" aria-hidden="true"><span class="nav-astronaut-helmet"></span><span class="nav-astronaut-body"></span><span class="nav-astronaut-arm nav-astronaut-arm-left"></span><span class="nav-astronaut-arm nav-astronaut-arm-right"></span><span class="nav-astronaut-leg nav-astronaut-leg-left"></span><span class="nav-astronaut-leg nav-astronaut-leg-right"></span></span></a>
+    <!-- MARKER: MOBILE_DRAWER_RESUME_START - Keep the existing resume action at the end of the drawer -->
+    <div class="nav-drawer-resume">
+      @if (verifiedUser.user()) {
+        <button type="button" (click)="emailResume(); closeMenu()" [disabled]="resumeEmailSending">
+          {{ resumeEmailSending ? 'Sending resume…' : 'Email me Resume' }} <span aria-hidden="true">↗</span>
+        </button>
+      } @else {
+        <a [href]="resumeHref" download="Aditya-Pokharkar-Resume.pdf" (mouseenter)="prepareResumeDownload()" (focus)="prepareResumeDownload()" (click)="closeMenu()">Download resume <span aria-hidden="true">↓</span></a>
+      }
+    </div>
+    <!-- MARKER: MOBILE_DRAWER_RESUME_END -->
   </nav>
 
   <!-- MARKER: HEADER_ACTIONS - Theme toggle and resume download button -->

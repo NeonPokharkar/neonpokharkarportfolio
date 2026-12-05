@@ -1,0 +1,714 @@
+/* MARKER: THEME_PALETTE_START - Shared colors used by every UI in both themes */
+:root {
+  --theme-accent: #f45b36;
+  --theme-hex-0005: #0005;
+  --theme-hex-0006: #0006;
+  --theme-hex-0009: #0009;
+  --theme-hex-000b: #000b;
+  --theme-hex-010101: #010101;
+  --theme-hex-050607: #050607;
+  --theme-hex-090807: #090807;
+  --theme-hex-100e0cd9: #100e0cd9;
+  --theme-hex-111214: #111214;
+  --theme-hex-1c1b1a26: #1c1b1a26;
+  --theme-hex-1c1b1a40: #1c1b1a40;
+  --theme-hex-1c1b1a99: #1c1b1a99;
+  --theme-hex-1c1b1acc: #1c1b1acc;
+  --theme-hex-1c1b1af2: #1c1b1af2;
+  --theme-hex-242629: #242629;
+  --theme-hex-25211f: #25211f;
+  --theme-hex-26100b: #26100b;
+  --theme-hex-292521: #292521;
+  --theme-hex-2e6d42: #2e6d42;
+  --theme-hex-303236: #303236;
+  --theme-hex-36434a: #36434a;
+  --theme-hex-383530: #383530;
+  --theme-hex-514e49: #514e49;
+  --theme-hex-5b514b: #5b514b;
+  --theme-hex-62666b: #62666b;
+  --theme-hex-64cf8a: #64cf8a;
+  --theme-hex-64cf8a88: #64cf8a88;
+  --theme-hex-702c31: #702c31;
+  --theme-hex-71635b: #71635b;
+  --theme-hex-77716a: #77716a;
+  --theme-hex-7c1e0b: #7c1e0b;
+  --theme-hex-8a8e9238: #8a8e9238;
+  --theme-hex-8b240f: #8b240f;
+  --theme-hex-8e8078: #8e8078;
+  --theme-hex-9c2f19: #9c2f19;
+  --theme-hex-a7a29a: #a7a29a;
+  --theme-hex-a9a39a: #a9a39a;
+  --theme-hex-b3261e: #b3261e;
+  --theme-hex-b52e19: #b52e19;
+  --theme-hex-b92e14: #b92e14;
+  --theme-hex-b9b3aa: #b9b3aa;
+  --theme-hex-bd3c23: #bd3c23;
+  --theme-hex-c6c0b8: #c6c0b8;
+  --theme-hex-c7c1b7: #c7c1b7;
+  --theme-hex-c92e12: #c92e12;
+  --theme-hex-c97845: #c97845;
+  --theme-hex-d6e4df: #d6e4df;
+  --theme-hex-d8c9be: #d8c9be;
+  --theme-hex-dedbd4: #dedbd4;
+  --theme-hex-e74832: #e74832;
+  --theme-hex-e7dfd7: #e7dfd7;
+  --theme-hex-e8c1b6: #e8c1b6;
+  --theme-hex-e9dfd5: #e9dfd5;
+  --theme-hex-f0e2d7: #f0e2d7;
+  --theme-hex-f2b84b: #f2b84b;
+  --theme-hex-f2b84b88: #f2b84b88;
+  --theme-hex-f45b3615: #f45b3615;
+  --theme-hex-f45b361c: #f45b361c;
+  --theme-hex-f45b3628: #f45b3628;
+  --theme-hex-f45b3638: #f45b3638;
+  --theme-hex-f45b3645: #f45b3645;
+  --theme-hex-f45b364d: #f45b364d;
+  --theme-hex-f45b3655: #f45b3655;
+  --theme-hex-f45b3660: #f45b3660;
+  --theme-hex-f45b3670: #f45b3670;
+  --theme-hex-f45b3680: #f45b3680;
+  --theme-hex-f45b3688: #f45b3688;
+  --theme-hex-f45b36b0: #f45b36b0;
+  --theme-hex-f45b36bd: #f45b36bd;
+  --theme-hex-f5a62388: #f5a62388;
+  --theme-hex-f5f0eb: #f5f0eb;
+  --theme-hex-fafaf8: #fafaf8;
+  --theme-hex-ff521b: #ff521b;
+  --theme-hex-ff6a1b: #ff6a1b;
+  --theme-hex-ff6b6b: #ff6b6b;
+  --theme-hex-ff8a36: #ff8a36;
+  --theme-hex-ff8d32aa: #ff8d32aa;
+  --theme-hex-ff9664: #ff9664;
+  --theme-hex-ff9a79: #ff9a79;
+  --theme-hex-ff9c27: #ff9c27;
+  --theme-hex-ff9c2730: #ff9c2730;
+  --theme-hex-ff9c2755: #ff9c2755;
+  --theme-hex-ff9c2788: #ff9c2788;
+  --theme-hex-ffae88: #ffae88;
+  --theme-hex-ffb13b: #ffb13b;
+  --theme-hex-ffb7a4: #ffb7a4;
+  --theme-hex-ffb878: #ffb878;
+  --theme-hex-ffcf7e: #ffcf7e;
+  --theme-hex-ffe0aa65: #ffe0aa65;
+  --theme-hex-ffe0aa80: #ffe0aa80;
+  --theme-hex-fff1ed: #fff1ed;
+  --theme-hex-fffaf7: #fffaf7;
+  --theme-hex-ffffff2b: #ffffff2b;
+  --theme-ink: #1c1b1a;
+  --theme-light-border: #d8d3ca;
+  --theme-muted-ink: #716f6a;
+  --theme-night-accent: #ff8d32;
+  --theme-night-background: #11110f;
+  --theme-night-border: #514c46;
+  --theme-night-muted: #bdb7ad;
+  --theme-night-text: #f2efe9;
+  --theme-paper: #f7f5f0;
+  --theme-rgba-0-0-0-08: rgba(0, 0, 0, .08);
+  --theme-rgba-185-46-20-0-16: rgba(185, 46, 20, 0.16);
+  --theme-rgba-216-211-202-16: rgba(216,211,202,.16);
+  --theme-rgba-217-199-168-16: rgba(217,199,168,.16);
+  --theme-rgba-217-199-168-25: rgba(217,199,168,.25);
+  --theme-rgba-220-38-38-0-1: rgba(220, 38, 38, 0.1);
+  --theme-rgba-220-38-38-0-2: rgba(220, 38, 38, 0.2);
+  --theme-rgba-234-217-211-16: rgba(234,217,211,.16);
+  --theme-rgba-234-217-211-25: rgba(234,217,211,.25);
+  --theme-rgba-244-91-54-0-1: rgba(244, 91, 54, 0.1);
+  --theme-rgba-244-91-54-0-2: rgba(244, 91, 54, 0.2);
+  --theme-rgba-244-91-54-0-28: rgba(244, 91, 54, 0.28);
+  --theme-rgba-244-91-54-0-35: rgba(244, 91, 54, 0.35);
+  --theme-rgba-244-91-54-08: rgba(244, 91, 54, .08);
+  --theme-rgba-244-91-54-15: rgba(244,91,54,.15);
+  --theme-rgba-244-91-54-28: rgba(244,91,54,.28);
+  --theme-rgba-244-91-54-3: rgba(244, 91, 54, .3);
+  --theme-rgba-255-150-100-0-1: rgba(255, 150, 100, 0.1);
+  --theme-rgba-255-150-100-0-12: rgba(255, 150, 100, 0.12);
+  --theme-rgba-255-150-100-0-2: rgba(255, 150, 100, 0.2);
+  --theme-rgba-255-150-100-0-25: rgba(255, 150, 100, 0.25);
+  --theme-rgba-255-150-100-0-3: rgba(255, 150, 100, 0.3);
+  --theme-rgba-255-150-100-0-4: rgba(255, 150, 100, 0.4);
+  --theme-rgba-255-150-100-0-8: rgba(255, 150, 100, 0.8);
+  --theme-rgba-255-255-255-0-05: rgba(255, 255, 255, 0.05);
+  --theme-rgba-255-255-255-0-08: rgba(255, 255, 255, 0.08);
+  --theme-rgba-255-255-255-0-1: rgba(255, 255, 255, 0.1);
+  --theme-rgba-255-255-255-0-2: rgba(255, 255, 255, 0.2);
+  --theme-rgba-255-255-255-0-3: rgba(255, 255, 255, 0.3);
+  --theme-rgba-255-255-255-0-4: rgba(255, 255, 255, 0.4);
+  --theme-rgba-255-255-255-0-6: rgba(255, 255, 255, 0.6);
+  --theme-rgba-255-255-255-0-65: rgba(255, 255, 255, 0.65);
+  --theme-rgba-255-255-255-0-8: rgba(255, 255, 255, 0.8);
+  --theme-rgba-255-255-255-0-9: rgba(255, 255, 255, 0.9);
+  --theme-rgba-255-255-255-0-95: rgba(255, 255, 255, 0.95);
+  --theme-rgba-255-255-255-24: rgba(255,255,255,.24);
+  --theme-rgba-28-27-26-0-04: rgba(28, 27, 26, 0.04);
+  --theme-rgba-28-27-26-18: rgba(28,27,26,.18);
+  --theme-vignette-rgb: 0, 0, 0;
+  --theme-white: #fff;
+}
+/* MARKER: THEME_PALETTE_END */
+
+/* MARKER: THEME_CASCADE - Component defaults share a layer so theme overrides retain precedence */
+@layer portfolio-base;
+
+/* MARKER: DAY_THEME_RULES - Keep native controls in the day theme */
+html[data-theme='day'] {
+  color-scheme: light;
+}
+
+/* MARKER: NIGHT_THEME_RULES_START - Night theme overrides across the portfolio */
+@layer portfolio-base {
+html[data-theme='night'] {
+  background: #11110f;
+  color: #f2efe9;
+  color-scheme: dark;
+}
+
+html[data-theme='night'] body {
+  background: #11110f;
+}
+
+html[data-theme='night'] .site-header {
+  background: #11110f;
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .site-header::after {
+  background: #383530;
+  bottom: 0;
+  content: '';
+  height: 1px;
+  left: 32px;
+  pointer-events: none;
+  position: absolute;
+  right: 32px;
+}
+
+@media (max-width: 800px) {
+  html[data-theme='night'] .site-header::after {
+    left: 20px;
+    right: 20px;
+  }
+}
+
+html[data-theme='night'] .site-header nav a {
+  color: #c6c0b8;
+}
+
+html[data-theme='night'] .site-header nav a:hover,
+html[data-theme='night'] .site-header .header-link {
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .site-header .header-link {
+  border-color: #f2efe9;
+}
+
+html[data-theme='night'] .theme-toggle {
+  border-color: #514c46;
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .theme-toggle:hover {
+  border-color: #ff8d32;
+  color: #ff8d32;
+}
+
+html[data-theme='night'] .nav-drawer {
+  background: #171614;
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .site-header .menu-toggle {
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .site-header .menu-toggle-icon span {
+  background: #f2efe9;
+}
+
+html[data-theme='night'] .site-header nav.menu-open {
+  background: #171614;
+}
+
+html[data-theme='night'] .site-header nav a {
+  border-color: #403c36;
+}
+
+html[data-theme='night'] .nav-drawer-header,
+html[data-theme='night'] .nav-drawer-header button {
+  border-color: #514c46;
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .intro-copy,
+html[data-theme='night'] .current-section .eyebrow,
+html[data-theme='night'] .current-focus-item span,
+html[data-theme='night'] .project-info p,
+html[data-theme='night'] .experience-item p {
+  color: #bdb7ad;
+}
+
+html[data-theme='night'] .current-section .status-banner {
+  --current-status-copy-color: #bdb7ad;
+  --current-status-label-color: #f2efe9;
+}
+
+html[data-theme='night'] .current-focus-item {
+  --current-focus-label-color: #f2efe9;
+}
+
+html[data-theme='night'] .current-section .status-banner,
+html[data-theme='night'] .current-focus-item,
+html[data-theme='night'] .project-list,
+html[data-theme='night'] .project-card,
+html[data-theme='night'] .experience-list,
+html[data-theme='night'] .experience-item,
+html[data-theme='night'] .education-section {
+  border-color: #403c36;
+}
+
+html[data-theme='night'] .experience-section .experience-company,
+html[data-theme='night'] .education-section .experience-company {
+  color: #ff8d32;
+}
+
+html[data-theme='night'] .resume-error,
+html[data-theme='night'] .resume-success,
+html[data-theme='night'] .session-status {
+  background: #3a211b;
+  color: #ffb49f;
+}
+
+html[data-theme='night'] .resume-success {
+  border-color: transparent;
+}
+
+html[data-theme='night'] .chat-panel {
+  background: #191816;
+  border-color: #514c46;
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .chat-header {
+  background: #24221f;
+}
+
+html[data-theme='night'] .chat-message {
+  background: #302d28;
+}
+
+html[data-theme='night'] .chat-message-user {
+  background: #293732;
+}
+
+html[data-theme='night'] .chat-message p {
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .chat-form {
+  border-color: #514c46;
+}
+
+/* MARKER: NIGHT_CHAT_COMPOSER - Keep the embedded chat input readable in night mode */
+html[data-theme='night'] .chat-form :is(input, textarea) {
+  background: #24221f;
+  border-color: #625c54;
+  color: #f2efe9 !important;
+}
+
+html[data-theme='night'] .chat-form :is(input, textarea)::placeholder {
+  color: #8b8680;
+}
+
+html[data-theme='night'] .chat-form :is(input, textarea):focus {
+  border-color: #ff8d32;
+}
+
+html[data-theme='night'] .chat-form button {
+  background: #f45b36;
+}
+
+/* MARKER: NIGHT_EMBEDDED_VOICE - Keep voice privacy guidance readable in night mode */
+html[data-theme='night'] .voice-privacy {
+  color: #aaa399;
+}
+
+html[data-theme='night'] :is(.invest-page, .project-page, .hobby-page, .essay-list-page, .essay-page, .dummy-page) {
+  color: #f2efe9;
+}
+
+html[data-theme='night'] :is(.invest-page, .project-page, .hobby-page, .essay-list-page, .essay-page, .dummy-page) :is(h1, h2, h3, h4) {
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .shayari-page :is(h1, h2, h3) {
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .shayari-page :is(.shayari-intro, .eyebrow) {
+  color: #bdb7ad;
+}
+
+html[data-theme='night'] :is(.invest-page, .project-page, .hobby-page, .essay-list-page, .essay-page, .dummy-page) :is(p, li, .eyebrow, .invest-intro, .project-intro, .project-created-with, .hobby-intro, .essay-summary, .essay-meta, .experience-role, .experience-qualitative-disclaimer, .experience-assessment-status, .experience-qualitative li, .recommendation footer span, .education-item p, .dummy-card p, .compact-profile p) {
+  color: #bdb7ad;
+}
+
+html[data-theme='night'] :is(.invest-page, .project-page, .hobby-page, .essay-list-page, .essay-page, .dummy-page) :is(a, button) {
+  color: #ff8d32;
+}
+
+html[data-theme='night'] :is(.project-page, .essay-page, .dummy-page) :is(.project-list, .project-entry, .project-sections section, .story-block, .education-block, .experience-block, .experience-recommendations, .next-block, .dummy-grid, .dummy-card, .experience-firm, .education-item) {
+  border-color: #403c36;
+}
+
+html[data-theme='night'] .invest-form,
+html[data-theme='night'] .project-card,
+html[data-theme='night'] .essay-list-card,
+html[data-theme='night'] .hobby-entry {
+  background-color: #191816;
+  border-color: #403c36;
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .invest-page .invest-form label,
+html[data-theme='night'] app-dummy-page .phone-dialog-backdrop .phone-dialog label {
+  color: #e4dfd7;
+}
+
+html[data-theme='night'] .invest-page .invest-form :is(input, textarea, select),
+html[data-theme='night'] app-dummy-page .phone-dialog-backdrop .phone-dialog :is(input, textarea) {
+  background: #11110f;
+  border-color: #625c54;
+  color: #f2efe9;
+}
+
+html[data-theme='night'] :is(.invest-page, app-dummy-page) :is(input, textarea)::placeholder {
+  color: #aaa399;
+}
+
+html[data-theme='night'] .invest-page .invest-form .button-dark {
+  background: #f45b36;
+  color: #fff;
+}
+
+html[data-theme='night'] .hobby-page .hobby-filters button {
+  background: #191816;
+  border-color: #514c46;
+  color: #bdb7ad;
+}
+
+html[data-theme='night'] .hobby-page .hobby-filters button.active,
+html[data-theme='night'] .hobby-page .hobby-filters button:hover {
+  background: #f45b36;
+  border-color: #f45b36;
+  color: #fff;
+}
+
+html[data-theme='night'] .project-page .project-sections div,
+html[data-theme='night'] .hobby-page .hobby-sections div,
+html[data-theme='night'] .essay-list-page .essay-list-card div {
+  color: #e4dfd7;
+}
+
+html[data-theme='night'] .project-page .project-sections p,
+html[data-theme='night'] .hobby-page :is(.hobby-type, .hobby-sections p, .hobby-result-links span) {
+  color: #ff8d32 !important;
+}
+
+html[data-theme='night'] .essay-list-page .essay-list-grid,
+html[data-theme='night'] .essay-list-page .essay-list-card {
+  border-color: #403c36;
+}
+
+html[data-theme='night'] .essay-list-page .essay-list-card small {
+  color: #bdb7ad;
+}
+
+html[data-theme='night'] .experience-qualitative,
+html[data-theme='night'] .education-item:hover {
+  background: #1c1a17;
+  border-color: #514c46;
+}
+
+html[data-theme='night'] .experience-summary,
+html[data-theme='night'] .story-copy,
+html[data-theme='night'] .experience-project li,
+html[data-theme='night'] .experience-metric,
+html[data-theme='night'] .recommendation-comment,
+html[data-theme='night'] .recommendation footer a,
+html[data-theme='night'] .education-metric,
+html[data-theme='night'] .education-achievements li,
+html[data-theme='night'] .next-copy,
+html[data-theme='night'] .essay-body {
+  color: #e4dfd7;
+}
+
+html[data-theme='night'] .essay-page .essay-body {
+  border-color: #403c36;
+  color: #e4dfd7;
+}
+
+html[data-theme='night'] .grades-table {
+  background: #191816;
+  border-color: #403c36;
+  box-shadow: none;
+}
+
+html[data-theme='night'] .grades-table :is(th, td) {
+  border-color: #403c36;
+}
+
+html[data-theme='night'] .grades-table .semesters th {
+  background: #292621;
+  color: #f2efe9;
+}
+
+html[data-theme='night'] .profile-overlay,
+html[data-theme='night'] .biography-overlay {
+  background: #171614f2;
+}
+
+html[data-theme='night'] app-dummy-page .phone-dialog-backdrop .phone-dialog {
+  background: #191816;
+  border-color: #514c46;
+  color: #f2efe9;
+}
+
+html[data-theme='night'] app-dummy-page .phone-dialog-backdrop .phone-dialog :is(.phone-dialog-close, .phone-dialog-copy) {
+  color: #bdb7ad;
+}
+
+html[data-theme='night'] .architecture-dropdown-panel {
+  background: #191816;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, .4);
+}
+
+html[data-theme='night'] .architecture-label {
+  color: #ff8d32;
+}
+
+html[data-theme='night'] .architecture-text,
+html[data-theme='night'] .highlight-item p {
+  color: #e4dfd7;
+}
+
+html[data-theme='night'] .highlight-item h4 {
+  color: #f2efe9;
+}
+}
+/* MARKER: NIGHT_THEME_RULES_END */
+
+/* MARKER: COMPONENT_THEME_RULES_START - Day and night component overrides */
+html[data-theme='day'] .assistant-markdown blockquote { color: #716f6a; }
+
+html[data-theme='day'] .assistant-markdown pre code { background: none; }
+
+html[data-theme='day'] .assistant-markdown pre, html[data-theme='day'] .assistant-markdown th, html[data-theme='day'] .assistant-markdown td { border-color: #d8d3ca; }
+
+html[data-theme='day'] .assistant-markdown code, html[data-theme='day'] .assistant-markdown pre { background: #ebe6de; }
+
+html[data-theme='day'] .assistant-markdown a { color: #a53d20; }
+
+html[data-theme='night'] app-chat-page .welcome-title,
+html[data-theme='night'] app-chat-page .chat-input-welcome,
+html[data-theme='night'] app-chat-page .chat-input-expanded,
+html[data-theme='night'] app-chat-page .assistant-markdown,
+html[data-theme='night'] app-chat-page .user-message-bubble p {
+  color: #f2efe9;
+}
+
+html[data-theme='night'] app-chat-page .chat-input-wrapper-welcome,
+html[data-theme='night'] app-chat-page .expanded-input-wrapper,
+html[data-theme='night'] app-chat-page .suggestion-item-welcome {
+  background: #1c1b1a;
+  border-color: #383530;
+  color: #dedad3;
+}
+
+html[data-theme='night'] app-chat-page .chat-input-wrapper-welcome:focus-within,
+html[data-theme='night'] app-chat-page .expanded-input-wrapper:focus-within {
+  background: #22201d;
+  border-color: #ff8d32;
+  box-shadow: 0 0 0 3px rgba(244, 91, 54, 0.12);
+}
+
+html[data-theme='night'] app-chat-page .suggestion-item-welcome:hover:not(:disabled) {
+  background: #29211d;
+  border-color: #f45b36;
+  color: #f2efe9;
+}
+
+html[data-theme='night'] app-chat-page .user-message-bubble p {
+  background: #39271f;
+  border-color: #674435;
+}
+
+html[data-theme='night'] app-chat-page .chat-input-welcome::placeholder,
+html[data-theme='night'] app-chat-page .chat-input-expanded::placeholder,
+html[data-theme='night'] app-chat-page .input-icon-button,
+html[data-theme='night'] app-chat-page .action-button,
+html[data-theme='night'] app-chat-page .chat-typing {
+  color: #aaa49b;
+}
+
+html[data-theme='night'] app-chat-page .input-icon-button:hover,
+html[data-theme='night'] app-chat-page .input-icon-button.voice-listening,
+html[data-theme='night'] app-chat-page .action-button:hover {
+  color: #ff8d32;
+}
+
+html[data-theme='day'] app-chat-page .chat-page {
+  background: #f7f5f0;
+  color: #1c1b1a;
+}
+
+html[data-theme='day'] app-chat-page .chat-auth-prompt {
+  color: #1c1b1a;
+}
+
+html[data-theme='day'] app-chat-page .welcome-content::before {
+  background: radial-gradient(ellipse, rgba(244, 91, 54, 0.16) 0%, rgba(255, 141, 50, 0.08) 35%, transparent 72%);
+}
+
+html[data-theme='day'] app-chat-page .welcome-title,
+html[data-theme='day'] app-chat-page .chat-input-welcome,
+html[data-theme='day'] app-chat-page .chat-input-expanded,
+html[data-theme='day'] app-chat-page .assistant-markdown,
+html[data-theme='day'] app-chat-page .user-message-bubble p {
+  color: #1c1b1a;
+}
+
+html[data-theme='day'] app-chat-page .chat-input-wrapper-welcome,
+html[data-theme='day'] app-chat-page .expanded-input-wrapper,
+html[data-theme='day'] app-chat-page .suggestion-item-welcome {
+  background: #fff;
+  border-color: #d8d3ca;
+  color: #383530;
+}
+
+html[data-theme='day'] app-chat-page .suggestion-item-welcome:hover:not(:disabled) {
+  background: #fff2eb;
+  border-color: #f45b36;
+  color: #1c1b1a;
+}
+
+html[data-theme='day'] app-chat-page .chat-input-welcome::placeholder,
+html[data-theme='day'] app-chat-page .chat-input-expanded::placeholder,
+html[data-theme='day'] app-chat-page .input-icon-button,
+html[data-theme='day'] app-chat-page .action-button,
+html[data-theme='day'] app-chat-page .chat-typing {
+  color: #716f6a;
+}
+
+html[data-theme='day'] app-chat-page .chat-input-area-expanded {
+  background: transparent;
+}
+
+html[data-theme='day'] app-chat-page .action-notice {
+  color: #716f6a;
+}
+
+html[data-theme='day'] app-chat-page .input-icon-button:hover {
+  color: #b94a28;
+}
+
+html[data-theme='day'] app-chat-page .voice-status,
+html[data-theme='day'] app-chat-page .input-icon-button.voice-listening {
+  color: #a53d20;
+}
+
+html[data-theme='night'] app-essay-editor .essay-editor,
+    html[data-theme='night'] app-essay-editor .essay-otp-dialog { background: #1c1b1a; border-color: #514c46; color: #f2efe9; }
+
+html[data-theme='night'] app-essay-editor .essay-editor > p,
+    html[data-theme='night'] app-essay-editor .essay-otp-dialog small { color: #bdb7ad; }
+
+html[data-theme='night'] app-essay-editor .essay-editor input,
+    html[data-theme='night'] app-essay-editor .essay-editor-body,
+    html[data-theme='night'] app-essay-editor .essay-otp-dialog input { background: #11110f; border-color: #655f57; color: #f2efe9; color-scheme: dark; }
+
+html[data-theme='night'] app-essay-editor .essay-editor-save { background: #f45b36; border-color: #f45b36; color: #fff; }
+
+html[data-theme='night'] app-essay-editor .essay-editor-cancel { border-color: #817a70; }
+
+html[data-theme='night'] app-essay-editor .essay-editor-error { color: #ffb49f; }
+
+html[data-theme='night'] app-essay-editor .essay-editor-message { color: #a9d8b8; }
+
+html[data-theme='night'] app-legal-page .legal-intro,
+    html[data-theme='night'] app-legal-page .legal-updated { color: #bdb7ad; }
+
+html[data-theme='night'] app-legal-page .legal-page .legal-sections p,
+    html[data-theme='night'] app-legal-page .legal-page .legal-sections li { color: #d3cec5; }
+
+html[data-theme='night'] app-legal-page .legal-sections,
+    html[data-theme='night'] app-legal-page .legal-contact { border-color: #514c46; }
+
+html[data-theme='night'] app-project-list .architecture-dropdown-panel { background: #191816; box-shadow: 0 4px 12px rgba(0, 0, 0, .4); }
+
+html[data-theme='night'] app-project-list .architecture-label { color: #ff8d32; }
+
+html[data-theme='night'] app-project-list .architecture-text { color: #e4dfd7; }
+
+html[data-theme='night'] app-project-list .highlight-item h4 { color: #f2efe9; }
+
+html[data-theme='night'] app-project-list .highlight-item p { color: #e4dfd7; }
+
+html[data-theme='day'] app-shayari .shayari-card { color: #1c1b1a; }
+
+html[data-theme='day'] app-shayari .accent-orange { background: rgba(244,91,54,.28); border-color: rgba(244,91,54,.38); }
+
+html[data-theme='day'] app-shayari .accent-ink { background: rgba(28,27,26,.10); border-color: rgba(28,27,26,.18); }
+
+html[data-theme='day'] app-shayari .accent-sand { background: rgba(217,199,168,.58); border-color: rgba(217,199,168,.68); }
+
+html[data-theme='day'] app-shayari .accent-rose { background: rgba(234,217,211,.72); border-color: rgba(234,217,211,.82); }
+
+html[data-theme='day'] app-shayari .shayari-card time { border-top-color: rgba(28,27,26,.18); }
+
+html[data-theme='night'] app-shayari .shayari-load-error { color: #ffb49f; }
+
+html[data-theme='night'] app-shayari-editor .shayari-editor { background: #1c1b1a; border-color: #514c46; color: #f2efe9; }
+
+html[data-theme='night'] app-shayari-editor .shayari-editor > p, html[data-theme='night'] app-shayari-editor .shayari-editor small { color: #bdb7ad; }
+
+html[data-theme='night'] app-shayari-editor .shayari-editor :is(textarea, input, select) { background: #2a2826; border-color: #655f57; color: #f2efe9; color-scheme: dark; }
+
+html[data-theme='night'] app-shayari-editor .otp-dialog { background: #1c1b1a; border-color: #514c46; color: #f2efe9; }
+
+html[data-theme='night'] app-shayari-editor .otp-dialog input { background: #2a2826; border-color: #655f57; color: #f2efe9; }
+
+html[data-theme='night'] app-shayari-editor .otp-dialog small { color: #bdb7ad; }
+
+html[data-theme='night'] app-shayari-editor .otp-error { color: #ffb49f; }
+
+html[data-theme='night'] app-verification-dialog .verification-dialog { background: #1c1b1a; border-color: #514c46; color: #f2efe9; }
+
+html[data-theme='night'] app-verification-dialog .verification-error { color: #ffb49f; }
+
+html[data-theme='day'] app-root .chat-page-controls { color: #1c1b1a; }
+
+html[data-theme='night'] app-root .user-profile { border-color: #514c46; color: #f2efe9; }
+
+html[data-theme='night'] app-root .profile-dropdown { background: #1c1b1a; border-color: #514c46; }
+
+html[data-theme='night'] app-root .profile-relationship { color: #bdb7ad; }
+
+html[data-theme='night'] app-root .profile-signout { color: #f2efe9; }
+/* MARKER: COMPONENT_THEME_RULES_END */
+
+/* MARKER: STATIC_PAGE_THEMES - Keep generated, JavaScript-free pages readable */
+.static-page a { color: #b83b1c; }
+.legal-static { color: var(--theme-ink); }
+.legal-static header, .legal-static footer { border-color: var(--theme-light-border); }
+.legal-static header a, .legal-static footer a, .legal-static h1 em { color: var(--theme-accent); }
+.legal-static .intro, .legal-static .updated { color: var(--theme-muted-ink); }
+
+html[data-theme='night'] .static-page a,
+html[data-theme='night'] .legal-static header a,
+html[data-theme='night'] .legal-static footer a,
+html[data-theme='night'] .legal-static h1 em { color: var(--theme-night-accent); }
+html[data-theme='night'] .legal-static { color: var(--theme-night-text); }
+html[data-theme='night'] .legal-static header,
+html[data-theme='night'] .legal-static footer { border-color: var(--theme-night-border); }
+html[data-theme='night'] .legal-static .intro,
+html[data-theme='night'] .legal-static .updated { color: var(--theme-night-muted); }

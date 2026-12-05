@@ -224,6 +224,7 @@ test('built contextual question manifest contains usable templates', async () =>
   }
 });
 
+// MARKER: THEME_FIRST_PAINT_TEST - Verify the saved theme precedes the render-blocking CSS
 test('applies the saved theme before stylesheets can paint the page', async () => {
   const [themeScript, builtIndex] = await Promise.all([
     read('src/assets/theme-init.js'),
@@ -239,10 +240,36 @@ test('applies the saved theme before stylesheets can paint the page', async () =
   });
   assert.equal(document.documentElement.dataset.theme, 'night');
 
-  const stylesheetIndex = builtIndex.search(/<link\b[^>]*rel="stylesheet"[^>]*href="styles-[^"]+\.css"/);
+  const stylesheet = builtIndex.match(/<link\b[^>]*rel="stylesheet"[^>]*href="(styles-[^"]+\.css)"/);
+  const stylesheetIndex = stylesheet?.index ?? -1;
   assert.ok(stylesheetIndex > 0);
   assert.ok(builtIndex.slice(0, stylesheetIndex).includes('assets/theme-init.js'));
-  assert.match(builtIndex.slice(0, stylesheetIndex), /html\[data-theme='night'\].*color-scheme: dark/s);
+  assert.match(await built(stylesheet[1]), /color-scheme:\s*dark/);
+});
+
+// MARKER: THEME_CENTRALIZATION_TEST - Keep theme choices in the shared stylesheet
+test('centralizes component colors and theme selectors', async () => {
+  async function stylesheets(directory) {
+    const entries = await readdir(directory, { withFileTypes: true });
+    const files = await Promise.all(entries.map((entry) => {
+      const location = path.join(directory, entry.name);
+      return entry.isDirectory() ? stylesheets(location) : entry.name.endsWith('.css') ? [location] : [];
+    }));
+    return files.flat();
+  }
+  const sharedTheme = path.join(root, 'src', 'app', 'main', 'theme.css');
+  const theme = await readFile(sharedTheme, 'utf8');
+  assert.match(theme, /html\[data-theme='day'\]/);
+  assert.match(theme, /html\[data-theme='night'\]/);
+  assert.match(theme, /@layer portfolio-base/);
+  for (const file of await stylesheets(path.join(root, 'src'))) {
+    if (file === sharedTheme) continue;
+    const source = await readFile(file, 'utf8');
+    assert.doesNotMatch(source, /data-theme|#[\da-f]{3,8}\b|\b(?:rgba?|hsla?)\(\s*\d/i, file);
+    if (source.includes('var(--theme-')) assert.match(source, /@layer portfolio-base/, file);
+  }
+  assert.doesNotMatch(await read('src/index.html'), /<style\b/i);
+  assert.doesNotMatch(await read('scripts/generate-static.mjs'), /#[\da-f]{3,8}\b/i);
 });
 
 test('production stylesheets do not depend on inline event handlers', async () => {

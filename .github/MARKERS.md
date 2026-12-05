@@ -46,7 +46,7 @@ Every important section in your code has a **marker comment**:
 | Modify availability indicator | `MARKER: CURRENT_FOCUS_SECTION` | `src/assets/profile/profile.json` | state/label/activity |
 | Update nav menu | `MARKER: MAIN_NAVIGATION` | `src/app/main/app.component.html` | <a> tags |
 | Modify PDF resume | `MARKER: PDF_GENERATION_SECTION_START` | `src/app/main/app.component.ts` | generateResumePdf() |
-| Change theme colors | - | `src/styles.css` | CSS variables |
+| Change theme colors | `MARKER: THEME_PALETTE_START` | `src/app/main/theme.css` | Palette and day/night overrides |
 | Modify AI chat | `MARKER: CHAT_SYSTEM_START` | `src/app/main/app.component.ts` | sendChatMessage() |
 | Update social links | `MARKER: PROFILE_DATA_SECTION` | `src/assets/profile/profile.json` | linkedin/github |
 
@@ -55,6 +55,36 @@ Every important section in your code has a **marker comment**:
 ---
 
 ## 📍 All Markers by File
+
+### Shared day and night theme
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `THEME_PALETTE_START/END` | Define shared color values | `src/app/main/theme.css` | Shared palette |
+| `THEME_CASCADE` | Keep component defaults below theme overrides | `src/app/main/theme.css` | Cascade layer |
+| `DAY_THEME_RULES` | Configure day theme native controls | `src/app/main/theme.css` | Day mode |
+| `NIGHT_THEME_RULES_START/END` | Define global night overrides | `src/app/main/theme.css` | Night mode |
+| `COMPONENT_THEME_RULES_START/END` | Define component day/night overrides | `src/app/main/theme.css` | Component themes |
+| `STATIC_PAGE_THEMES` | Theme generated pages without JavaScript | `src/app/main/theme.css` | Static page colors |
+| `GLOBAL_THEME_PALETTE` | Import the shared theme for global styles | `src/styles.css` | Global styling |
+| `LEGACY_NIGHT_THEME_IMPORT` | Preserve the old stylesheet import path | `src/night-theme.css` | Compatibility import |
+| `THEME_FIRST_PAINT` | Initialize the selected theme before CSS loads | `src/index.html` | First paint |
+| `STATIC_PAGE_LAYOUT` | Keep generated-page layout separate from theme colors | `scripts/generate-static.mjs` | Static page layout |
+| `THEME_FIRST_PAINT_TEST` | Verify theme initialization and stylesheet order | `scripts/static.test.mjs` | First-paint regression |
+| `THEME_CENTRALIZATION_TEST` | Check that color values and theme selectors stay centralized | `scripts/static.test.mjs` | Theme regression |
+| `THEME_PALETTE_ROOT` | Use shared palette in root component styles | `src/app/main/app.component.css` | Root component layout |
+| `THEME_PALETTE_CHAT_PAGE` | Use shared palette in chat | `src/app/components/chat-page/chat-page.component.css` | Chat layout |
+| `THEME_PALETTE_DUMMY_PAGE` | Use shared palette in profile pages | `src/app/components/dummy-page/dummy-page.component.css` | Profile layout |
+| `THEME_PALETTE_ESSAY_EDITOR` | Use shared palette in essay editor | `src/app/components/essay-editor/essay-editor.component.css` | Essay editor layout |
+| `THEME_PALETTE_ESSAY_LIST` | Use shared palette in essay list | `src/app/components/essay-list/essay-list.component.css` | Essay list layout |
+| `THEME_PALETTE_ESSAY_PAGE` | Use shared palette in essay pages | `src/app/components/essay-page/essay-page.component.css` | Essay layout |
+| `THEME_PALETTE_HOBBY_LIST` | Use shared palette in gallery | `src/app/components/hobby-list/hobby-list.component.css` | Gallery layout |
+| `THEME_PALETTE_INVEST_CONTACT` | Use shared palette in contact page | `src/app/components/invest-contact/invest-contact.component.css` | Contact layout |
+| `THEME_PALETTE_LEGAL_PAGE` | Use shared palette in legal pages | `src/app/components/legal-page/legal-page.component.css` | Legal page layout |
+| `THEME_PALETTE_PROJECT_LIST` | Use shared palette in projects | `src/app/components/project-list/project-list.component.css` | Project layout |
+| `THEME_PALETTE_SHAYARI` | Use shared palette in shayari | `src/app/components/shayari/shayari.component.css` | Shayari layout |
+| `THEME_PALETTE_SHAYARI_EDITOR` | Use shared palette in shayari editor | `src/app/components/shayari-editor/shayari-editor.component.css` | Shayari editor layout |
+| `THEME_PALETTE_VERIFICATION_DIALOG` | Use shared palette in verification dialogs | `src/app/components/verification-dialog/verification-dialog.component.css` | Verification layout |
 
 ### Mobile voice chat
 
@@ -180,7 +210,7 @@ Every important section in your code has a **marker comment**:
 | `VOICE_MODE_LAUNCHER` | Switch between embedded text and voice modes | `src/app/main/app.component.html` | Voice entry |
 | `EMBEDDED_VOICE_VIEW_START/END` | Voice orb, transcript and microphone controls | `src/app/main/app.component.html` | Voice interface |
 | `EMBEDDED_VOICE_STYLES_START/END` | Orb animation and voice layout | `src/app/main/app.component.css` | Voice appearance |
-| `NIGHT_EMBEDDED_VOICE` | Voice guidance contrast in night mode | `src/night-theme.css` | Night voice styling |
+| `NIGHT_EMBEDDED_VOICE` | Voice guidance contrast in night mode | `src/app/main/theme.css` | Night voice styling |
 | `ONE_SHOT_VOICE_TESTS` | Test completed, cancelled and failed capture | `scripts/speech-recognition.test.mjs` | Voice regression tests |
 
 ### Backend configuration
@@ -223,7 +253,7 @@ Every important section in your code has a **marker comment**:
 | `EMBEDDED_AGENT_RETRY` | Retry and cancel controls | `src/app/main/app.component.html` | Recovery UI |
 | `EXPANDED_CHAT_AGENT_NOTICE` | Preserved location of removed chat-context notice | `src/app/components/chat-page/chat-page.component.html` | Expanded chat guidance |
 | `WEBMCP_CHAT_TESTS` | Tests protocol, credentials and replay safety | `scripts/webmcp-chat.test.mjs` | Agent regression tests |
-| `NIGHT_CHAT_COMPOSER` | Keeps embedded chat input readable in night mode | `src/night-theme.css` | Night-mode composer colors |
+| `NIGHT_CHAT_COMPOSER` | Keeps embedded chat input readable in night mode | `src/app/main/theme.css` | Night-mode composer colors |
 
 ### TypeScript Component (`src/app/main/app.component.ts`)
 

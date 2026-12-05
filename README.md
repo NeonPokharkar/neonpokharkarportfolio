@@ -17,6 +17,13 @@ Application code is organized under `src/app/main` (root component and routes),
 Each component has adjacent TypeScript, HTML, and CSS files. Component-specific
 editor tests live alongside their components; run them with `npm run test:components`.
 
+## Themes
+
+Edit `src/app/main/theme.css` for the shared palette and day/night overrides,
+including the generated pages. Component styles use the `portfolio-base`
+cascade layer so the shared theme can override their defaults. The selected
+theme is applied before the render-blocking stylesheet loads.
+
 The Angular build embeds the site's static JSON manifests into its JavaScript
 bundle; the app does not fetch them at runtime. Rebuild and redeploy after
 editing these files. Backend API data remains live. Bundled data is public and

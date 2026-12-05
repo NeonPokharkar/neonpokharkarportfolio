@@ -1,38 +1,35 @@
-/* MARKER: SHAYARI_STYLES_START - Component styles */
+/* MARKER: THEME_PALETTE_SHAYARI - Uses the shared theme palette */
+
+@layer portfolio-base {
+
+    /* MARKER: SHAYARI_STYLES_START - Component styles */
 
     .shayari-page { margin: 0 auto; max-width: 1176px; min-height: calc(100vh - 150px); padding: 110px 28px 130px; }
     .shayari-page h1 { font-family: 'Space Grotesk', sans-serif; font-size: clamp(55px, 9vw, 112px); letter-spacing: -.07em; line-height: .9; margin: 0 0 35px; max-width: 850px; }
-    .shayari-page h1 em { color: #f45b36; font-style: normal; }
-    .shayari-intro { color: #716f6a; font-size: 16px; line-height: 1.7; margin: 0; max-width: 680px; }
+    .shayari-page h1 em { color: var(--theme-accent); font-style: normal; }
+    .shayari-intro { color: var(--theme-muted-ink); font-size: 16px; line-height: 1.7; margin: 0; max-width: 680px; }
     .shayari-filter { display: grid; gap: 8px; margin-top: 45px; max-width: 360px; font-size: 12px; font-weight: 700; }
-    .shayari-filter input { background: transparent; border: 1px solid #b9b3aa; color: inherit; font: inherit; padding: 12px; }
+    .shayari-filter input { background: transparent; border: 1px solid var(--theme-hex-b9b3aa); color: inherit; font: inherit; padding: 12px; }
     .shayari-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; margin-top: 55px; }
     .shayari-grid.masonry { grid-auto-flow: row; grid-auto-rows: 8px; }
-    .shayari-card { background: rgba(244,91,54,.15); border: 1px solid rgba(244,91,54,.28); border-radius: 12px; color: #fff; grid-column: span 6; min-width: 0; }
+    .shayari-card { background: var(--theme-rgba-244-91-54-15); border: 1px solid var(--theme-rgba-244-91-54-28); border-radius: 12px; color: var(--theme-white); grid-column: span 6; min-width: 0; }
     .shayari-card.compact { grid-column: span 4; }
     .shayari-card.wide { grid-column: span 8; }
     .shayari-content { padding: 26px 28px; }
     .shayari-card p { font-family: 'Space Grotesk', sans-serif; font-size: clamp(19px, 1.6vw, 23px); letter-spacing: -.02em; line-height: 1.5; margin: 0; overflow-wrap: anywhere; white-space: pre-line; }
     .shayari-card.verse-short p { font-size: clamp(21px, 2vw, 27px); line-height: 1.4; }
     .shayari-card.verse-long p { font-size: clamp(18px, 1.45vw, 20px); line-height: 1.55; }
-    .shayari-card time { border-top: 1px solid rgba(255,255,255,.24); display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; margin-top: 18px; padding-top: 12px; text-transform: uppercase; }
-    .accent-orange { background: rgba(244,91,54,.15); border-color: rgba(244,91,54,.28); }
-    .accent-ink { background: rgba(28,27,26,.18); border-color: rgba(216,211,202,.16); }
-    .accent-sand { background: rgba(217,199,168,.16); border-color: rgba(217,199,168,.25); }
-    .accent-rose { background: rgba(234,217,211,.16); border-color: rgba(234,217,211,.25); }
-    :host-context(html[data-theme='day']) .shayari-card { color: #1c1b1a; }
-    :host-context(html[data-theme='day']) .accent-orange { background: rgba(244,91,54,.28); border-color: rgba(244,91,54,.38); }
-    :host-context(html[data-theme='day']) .accent-ink { background: rgba(28,27,26,.10); border-color: rgba(28,27,26,.18); }
-    :host-context(html[data-theme='day']) .accent-sand { background: rgba(217,199,168,.58); border-color: rgba(217,199,168,.68); }
-    :host-context(html[data-theme='day']) .accent-rose { background: rgba(234,217,211,.72); border-color: rgba(234,217,211,.82); }
-    :host-context(html[data-theme='day']) .shayari-card time { border-top-color: rgba(28,27,26,.18); }
-    .shayari-load-error { color: #b3261e; margin-top: 50px; }
+    .shayari-card time { border-top: 1px solid var(--theme-rgba-255-255-255-24); display: block; font-size: 11px; font-weight: 700; letter-spacing: .12em; margin-top: 18px; padding-top: 12px; text-transform: uppercase; }
+    .accent-orange { background: var(--theme-rgba-244-91-54-15); border-color: var(--theme-rgba-244-91-54-28); }
+    .accent-ink { background: var(--theme-rgba-28-27-26-18); border-color: var(--theme-rgba-216-211-202-16); }
+    .accent-sand { background: var(--theme-rgba-217-199-168-16); border-color: var(--theme-rgba-217-199-168-25); }
+    .accent-rose { background: var(--theme-rgba-234-217-211-16); border-color: var(--theme-rgba-234-217-211-25); }
+    .shayari-load-error { color: var(--theme-hex-b3261e); margin-top: 50px; }
     .shayari-more { margin-top: 36px; text-align: center; }
-    .shayari-more button, .shayari-verify-button { background: #f45b36; border: 0; border-radius: 8px; color: #fff; cursor: pointer; font: inherit; font-weight: 700; padding: 16px 24px; }
+    .shayari-more button, .shayari-verify-button { background: var(--theme-accent); border: 0; border-radius: 8px; color: var(--theme-white); cursor: pointer; font: inherit; font-weight: 700; padding: 16px 24px; }
     .shayari-verify-button:disabled { cursor: wait; opacity: .7; }
-    .shayari-more button:focus-visible, .shayari-verify-button:focus-visible { outline: 2px solid #f45b36; outline-offset: 4px; }
+    .shayari-more button:focus-visible, .shayari-verify-button:focus-visible { outline: 2px solid var(--theme-accent); outline-offset: 4px; }
     .shayari-add { margin-top: 30px; }
-    :host-context(html[data-theme='night']) .shayari-load-error { color: #ffb49f; }
     @media (max-width: 800px) {
       .shayari-page { margin: 0; padding: 75px 20px 90px; }
       .shayari-card.compact, .shayari-card.wide { grid-column: span 6; }
@@ -43,3 +40,5 @@
     }
 
 /* MARKER: SHAYARI_STYLES_END */
+
+}

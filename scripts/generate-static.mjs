@@ -31,12 +31,12 @@ if (!Array.isArray(essayManifest.essays) || !Array.isArray(projectManifest.proje
 }
 
 const navigation = '<nav aria-label="Main navigation"><a href="/">Home</a> <a href="/projects">Projects</a> <a href="/essays">Essays</a></nav>';
+// MARKER: STATIC_PAGE_LAYOUT - Generated page colors are defined in the shared theme
 const staticStyle = `<style>
   .static-page { max-width: 820px; margin: 0 auto; padding: 3rem 1.5rem; line-height: 1.7; }
   .static-page nav { display: flex; gap: 1.5rem; margin-bottom: 3rem; }
   .static-page article { margin: 2rem 0; }
   .static-page h1, .static-page h2, .static-page h3 { line-height: 1.2; }
-  .static-page a { color: #b83b1c; }
 </style>`;
 
 function renderPage(content, metadata = '') {
@@ -64,18 +64,17 @@ function renderLegalDocument(document) {
   ).join('');
   const title = `${document.title} ${document.accent} | Aditya Pokharkar`;
   const styles = `<style>
-    .legal-static { color: #1c1b1a; font: 15px/1.8 "DM Sans", sans-serif; margin: 0 auto; max-width: 900px; padding: 4rem 1.5rem; }
+    .legal-static { font: 15px/1.8 "DM Sans", sans-serif; margin: 0 auto; max-width: 900px; padding: 4rem 1.5rem; }
     .legal-static header, .legal-static footer { align-items: center; display: flex; flex-wrap: wrap; justify-content: space-between; }
-    .legal-static header { border-bottom: 1px solid #d8d3ca; margin-bottom: 4rem; padding-bottom: 1rem; }
-    .legal-static header a, .legal-static footer a { color: #f45b36; }
+    .legal-static header { border-bottom-width: 1px; border-bottom-style: solid; margin-bottom: 4rem; padding-bottom: 1rem; }
     .legal-static h1, .legal-static h2 { font-family: "Space Grotesk", sans-serif; line-height: 1.1; }
     .legal-static h1 { font-size: clamp(3rem, 8vw, 5.5rem); letter-spacing: -.07em; margin: .4rem 0 1.5rem; }
-    .legal-static h1 em { color: #f45b36; font-style: normal; }
+    .legal-static h1 em { font-style: normal; }
     .legal-static h2 { font-size: 1.4rem; margin: 1.8rem 0 .7rem; }
-    .legal-static .intro { color: #716f6a; font-size: 1.1rem; max-width: 680px; }
-    .legal-static .updated { color: #716f6a; font-size: .75rem; letter-spacing: .06em; margin: 1.5rem 0 2.5rem; text-transform: uppercase; }
+    .legal-static .intro { font-size: 1.1rem; max-width: 680px; }
+    .legal-static .updated { font-size: .75rem; letter-spacing: .06em; margin: 1.5rem 0 2.5rem; text-transform: uppercase; }
     .legal-static li { margin: .5rem 0; }
-    .legal-static footer { border-top: 1px solid #d8d3ca; margin-top: 3rem; padding-top: 1rem; }
+    .legal-static footer { border-top-width: 1px; border-top-style: solid; margin-top: 3rem; padding-top: 1rem; }
   </style>`;
   const body = `<main class="legal-static"><header><a href="/">✳ Aditya Pokharkar</a><span>High-Ownership Product &amp; Systems Engineer</span></header><article><p>${escapeHtml(document.eyebrow)}</p><h1>${escapeHtml(document.title)} <em>${escapeHtml(document.accent)}</em></h1><p class="intro">${escapeHtml(document.description)}</p><p class="updated">Last updated ${escapeHtml(document.lastUpdated)}</p>${sections}<p>Questions about this document? <a href="mailto:theadityapokharkar@gmail.com">theadityapokharkar@gmail.com</a></p></article><footer><span>© 2026 Aditya Pokharkar</span><span>This site is protected by reCAPTCHA and the Google <a href="https://policies.google.com/privacy">Privacy Policy</a> and <a href="https://policies.google.com/terms">Terms of Service</a> apply.</span></footer></main>`;
   return shell

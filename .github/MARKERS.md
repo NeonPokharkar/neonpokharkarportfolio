@@ -56,6 +56,22 @@ Every important section in your code has a **marker comment**:
 
 ## 📍 All Markers by File
 
+### Embedded voice mode
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `SPEECH_RECOGNITION_SHARED_START/END` | Browser speech types and errors shared by both chat views | `src/app/speech-recognition.ts` | Speech browser support |
+| `ONE_SHOT_VOICE_CAPTURE_START/END` | Capture one completed command without submitting errors | `src/app/speech-recognition.ts` | Voice capture behavior |
+| `EXPANDED_SPEECH_HELPER` | Reuse browser speech support in expanded chat | `src/app/chat-page.component.ts` | Expanded dictation |
+| `EMBEDDED_VOICE_STATE` | Keep voice state within the originating window | `src/app/app.component.ts` | Voice state |
+| `EMBEDDED_VOICE_CONTROLS_START/END` | Manage microphone, playback and cleanup | `src/app/app.component.ts` | Voice interaction |
+| `VOICE_CHAT_SUBMISSION` | Send speech without replacing the text draft | `src/app/app.component.ts` | Voice submissions |
+| `VOICE_MODE_LAUNCHER` | Switch between embedded text and voice modes | `src/app/app.component.html` | Voice entry |
+| `EMBEDDED_VOICE_VIEW_START/END` | Voice orb, transcript and microphone controls | `src/app/app.component.html` | Voice interface |
+| `EMBEDDED_VOICE_STYLES_START/END` | Orb animation and voice layout | `src/app/app.component.css` | Voice appearance |
+| `NIGHT_EMBEDDED_VOICE` | Voice guidance contrast in night mode | `src/night-theme.css` | Night voice styling |
+| `ONE_SHOT_VOICE_TESTS` | Test completed, cancelled and failed capture | `scripts/speech-recognition.test.mjs` | Voice regression tests |
+
 ### Backend configuration
 
 | Marker | Purpose | File | Edit For |

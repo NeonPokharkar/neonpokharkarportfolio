@@ -11,6 +11,7 @@ import { ChatSessionChannel, ChatSessionState, ChatSessionUpdate, clearLegacyCha
 import { BrowserTools } from './browser-tools';
 import { registerPortfolioTools } from './portfolio-browser-tools';
 import { findPortfolioContent, readPortfolioContent } from './portfolio-tool-content';
+import { OneShotVoiceCapture } from './speech-recognition';
 
 // MARKER: INTERFACES_SECTION - Data structure definitions for portfolio content
 interface PortfolioItem {
@@ -309,6 +310,10 @@ export class AppComponent implements OnDestroy {
     this.contextQuestions = this.loadContextQuestions();
     this.routerEvents = this.router.events.subscribe((event) => {
       if (event instanceof NavigationStart) {
+        if (event.url.split(/[?#]/)[0] === '/chat') {
+          this.stopEmbeddedVoice();
+          this.voiceMode = false;
+        }
         this.cancelContextHover();
         this.closeContextMenu();
         this.closeProfileMenu();
@@ -322,6 +327,7 @@ export class AppComponent implements OnDestroy {
   private readonly unregisterPortfolioTools: () => void;
 
   ngOnDestroy(): void {
+    this.stopEmbeddedVoice();
     this.unregisterPortfolioTools();
     this.chatSessionSync?.close();
     this.cancelContextHover();
@@ -414,6 +420,15 @@ export class AppComponent implements OnDestroy {
   protected chatCoordinatorReady = false;
   private chatAcquiring = false;
   private sharedAgentRetryable = false;
+  // MARKER: EMBEDDED_VOICE_STATE - Keep microphone and speech playback local to this window
+  protected voiceMode = false;
+  protected voiceListening = false;
+  protected voiceSpeaking = false;
+  protected voiceError = '';
+  protected voiceTranscript = '';
+  private readonly voiceCapture = new OneShotVoiceCapture();
+  private voiceUtterance: SpeechSynthesisUtterance | null = null;
+  private voiceReplyPending = false;
   protected readonly chatMessages: ChatMessage[] = [
     {
       role: 'assistant',
@@ -1337,7 +1352,100 @@ export class AppComponent implements OnDestroy {
   protected toggleChat(): void {
     this.chatOpen = !this.chatOpen;
     this.chatError = '';
+    if (!this.chatOpen) {
+      this.stopEmbeddedVoice();
+      this.voiceMode = false;
+    }
   }
+
+  // MARKER: EMBEDDED_VOICE_CONTROLS_START - Tap once to listen and send the completed command
+  protected toggleVoiceMode(): void {
+    this.voiceMode = !this.voiceMode;
+    this.voiceError = '';
+    this.voiceTranscript = '';
+    if (!this.voiceMode) this.stopEmbeddedVoice();
+  }
+
+  protected toggleVoiceListening(): void {
+    if (this.voiceListening) {
+      try {
+        this.voiceCapture.stop();
+      } catch (error) {
+        this.voiceCapture.cancel();
+        this.voiceListening = false;
+        this.voiceError = 'Could not stop voice input. Please try again.';
+        console.error('Could not stop voice input.', error);
+      }
+      return;
+    }
+    if (this.chatBusy || this.chatRequiresSignIn || this.canRetryAgent || !this.chatCoordinatorReady || !this.verifiedUser.ready()) return;
+    this.stopVoicePlayback();
+    this.voiceError = '';
+    this.voiceTranscript = '';
+    this.voiceListening = true;
+    try {
+      this.voiceCapture.start(
+        transcript => this.zone.run(() => {
+          this.voiceTranscript = transcript;
+          void this.sendChatMessage(transcript);
+        }),
+        message => this.zone.run(() => { this.voiceError = message; }),
+        () => this.zone.run(() => { this.voiceListening = false; })
+      );
+    } catch (error) {
+      this.voiceListening = false;
+      this.voiceError = error instanceof Error ? error.message : 'Could not start voice input.';
+      console.error('Could not start voice input.', error);
+    }
+  }
+
+  private stopVoicePlayback(): void {
+    if (this.voiceUtterance) {
+      this.voiceUtterance = null;
+      window.speechSynthesis.cancel();
+    }
+    this.voiceSpeaking = false;
+  }
+
+  private stopEmbeddedVoice(): void {
+    this.voiceCapture.cancel();
+    this.voiceListening = false;
+    this.voiceReplyPending = false;
+    this.stopVoicePlayback();
+  }
+
+  private speakVoiceAnswer(answer: string): void {
+    if (!('speechSynthesis' in window) || typeof SpeechSynthesisUtterance === 'undefined') {
+      this.voiceError = 'Spoken responses are not supported in this browser. You can read the answer below.';
+      return;
+    }
+    this.stopVoicePlayback();
+    const utterance = new SpeechSynthesisUtterance(answer);
+    this.voiceUtterance = utterance;
+    this.voiceSpeaking = true;
+    utterance.onend = () => this.zone.run(() => {
+      if (this.voiceUtterance === utterance) {
+        this.voiceUtterance = null;
+        this.voiceSpeaking = false;
+      }
+    });
+    utterance.onerror = () => this.zone.run(() => {
+      if (this.voiceUtterance === utterance) {
+        this.voiceUtterance = null;
+        this.voiceSpeaking = false;
+        this.voiceError = 'Could not play the spoken response. You can read the answer below.';
+      }
+    });
+    try {
+      window.speechSynthesis.speak(utterance);
+    } catch (error) {
+      this.voiceUtterance = null;
+      this.voiceSpeaking = false;
+      this.voiceError = 'Could not play the spoken response. You can read the answer below.';
+      console.error('Could not play the spoken response.', error);
+    }
+  }
+  // MARKER: EMBEDDED_VOICE_CONTROLS_END
 
   // MARKER: SEPARATE_CHAT_WINDOW - Open the expanded chat without sharing the embedded session
   protected expandChat(prompt?: string): boolean {
@@ -1464,6 +1572,7 @@ export class AppComponent implements OnDestroy {
   // MARKER: AGENT_WINDOW_CLOSURE - Release the embedded turn when this document leaves
   @HostListener('window:pagehide')
   protected releaseChatOnPageHide(): void {
+    this.stopEmbeddedVoice();
     this.chatSessionSync?.close();
     this.chatSessionSync = undefined;
     this.chatCoordinatorReady = false;
@@ -1511,9 +1620,13 @@ export class AppComponent implements OnDestroy {
     textarea.style.overflowY = contentHeight > maxHeight ? 'auto' : 'hidden';
   }
 
-  protected async sendChatMessage(): Promise<void> {
-    const content = this.chatInput.trim();
+  protected async sendChatMessage(voiceContent?: string): Promise<void> {
+    // MARKER: VOICE_CHAT_SUBMISSION - Preserve the text draft when sending a spoken command
+    const content = (voiceContent ?? this.chatInput).trim();
     if (!content || this.chatBusy || this.chatRequiresSignIn) {
+      if (voiceContent && (this.chatBusy || this.chatRequiresSignIn)) {
+        this.voiceError = 'Chat is busy or requires sign-in. Your spoken command was not sent.';
+      }
       return;
     }
 
@@ -1543,9 +1656,15 @@ export class AppComponent implements OnDestroy {
       await this.finishEmbeddedAgent(agent);
       return;
     }
+    if (voiceContent !== undefined && !this.voiceMode) {
+      await this.finishEmbeddedAgent(agent);
+      return;
+    }
 
     this.chatMessages.push({ role: 'user', content });
-    this.chatInput = '';
+    if (voiceContent === undefined) this.chatInput = '';
+    this.voiceReplyPending = voiceContent !== undefined;
+    this.voiceTranscript = '';
     this.chatError = '';
     this.chatRequiresSignIn = false;
     this.chatBusy = true;
@@ -1629,6 +1748,8 @@ export class AppComponent implements OnDestroy {
     this.conversationSummary = [this.conversationSummary, this.lastRelevantConversation].filter(Boolean).join('\n');
     this.lastRelevantConversation = `User: ${question}\nAssistant: ${answer}`;
     this.pendingAssistantIndex = -1;
+    if (this.voiceReplyPending && this.voiceMode && this.chatOpen) this.speakVoiceAnswer(answer);
+    this.voiceReplyPending = false;
   }
 
   private handleAgentError(error: unknown): void {
@@ -1638,6 +1759,7 @@ export class AppComponent implements OnDestroy {
     this.chatRequiresSignIn = error instanceof WebMcpChatError && error.signInRequired;
     this.chatError = error instanceof Error ? error.message : 'The chat request failed.';
     if (!this.canRetryAgent) {
+      this.voiceReplyPending = false;
       const message = this.chatMessages[this.pendingAssistantIndex];
       if (message?.role === 'assistant' && !message.content) {
         this.chatMessages.splice(this.pendingAssistantIndex, 1);

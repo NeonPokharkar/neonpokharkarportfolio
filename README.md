@@ -21,6 +21,13 @@ prompt sent to the assistant.
 The expanded chat renders assistant responses as Markdown. Raw HTML is shown as
 text, and images are shown as their alt text.
 
+The embedded assistant's Voice mode uses a tap-to-listen microphone. It sends
+the recognized command automatically after listening ends and reads the answer
+aloud when speech synthesis is available. Voice mode preserves an existing text
+draft. Switching back to text or closing the assistant stops listening and
+playback. Browser speech recognition may send audio to the browser provider;
+voice availability and microphone permissions depend on the browser.
+
 ## Browser tools
 
 Backend requests use `backendBaseUri` and the named paths in `backendEndpoints`

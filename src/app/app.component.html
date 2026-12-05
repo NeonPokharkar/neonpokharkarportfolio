@@ -409,9 +409,10 @@
 
 <!-- MARKER: CHAT_LAUNCHER_BUTTON - Button to open/close AI assistant chat panel -->
 @if (!isChatRoute) {
-<button class="chat-launcher" type="button" (click)="toggleChat()" [attr.aria-expanded]="chatOpen" aria-controls="ai-chat">
+<!-- MARKER: VOICE_MODE_LAUNCHER - Switch the open assistant between voice and text -->
+<button class="chat-launcher" type="button" (click)="chatOpen ? toggleVoiceMode() : toggleChat()" [attr.aria-expanded]="chatOpen" [attr.aria-pressed]="chatOpen ? voiceMode : null" aria-controls="ai-chat">
   <span class="chat-launcher-icon" aria-hidden="true">✦</span>
-  <span>{{ chatOpen ? 'Close assistant' : 'Ask my AI about me' }}</span>
+  <span>{{ chatOpen ? (voiceMode ? 'Back to text' : 'Voice mode') : 'Ask my AI about me' }}</span>
 </button>
 
 @if (chatOpen) {
@@ -428,6 +429,33 @@
       </div>
     </div>
 
+    <!-- MARKER: EMBEDDED_VOICE_VIEW_START - Accessible one-shot voice interface and transcript -->
+    @if (voiceMode) {
+      <div class="voice-view">
+        <button class="voice-orb" type="button" (click)="toggleVoiceListening()"
+          [class.voice-orb-listening]="voiceListening" [class.voice-orb-speaking]="voiceSpeaking"
+          [disabled]="!voiceListening && (!chatCoordinatorReady || !verifiedUser.ready() || chatBusy || chatRequiresSignIn || canRetryAgent)"
+          [attr.aria-label]="voiceListening ? 'Stop listening and send command' : 'Start listening to a voice command'"
+          [attr.aria-pressed]="voiceListening">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="3" width="6" height="12" rx="3"></rect>
+            <path d="M5 11a7 7 0 0 0 14 0M12 18v3M9 21h6"></path>
+          </svg>
+        </button>
+        <p class="voice-status" role="status">{{ voiceListening ? 'Listening... tap to finish' : (chatBusy ? 'Thinking...' : (voiceSpeaking ? 'Speaking...' : 'Tap to speak')) }}</p>
+        @if (voiceTranscript) {
+          <p class="voice-transcript"><strong>Heard:</strong> {{ voiceTranscript }}</p>
+        }
+        <div class="voice-messages" aria-live="polite">
+          @for (message of chatMessages.slice(-2); track $index) {
+            @if (message.content.trim()) {
+              <p><strong>{{ message.role === 'user' ? 'You' : 'AI' }}:</strong> {{ message.content }}</p>
+            }
+          }
+        </div>
+        <p class="voice-privacy">Speech recognition may send audio to your browser's provider. Commands send automatically.</p>
+      </div>
+    } @else {
     <div class="chat-messages" aria-live="polite">
       @for (message of chatMessages; track $index) {
         <div class="chat-message" [class.chat-message-user]="message.role === 'user'">
@@ -444,7 +472,12 @@
         </div>
       }
     </div>
+    }
+    <!-- MARKER: EMBEDDED_VOICE_VIEW_END -->
 
+    @if (voiceMode && voiceError) {
+      <p class="chat-error" role="alert">{{ voiceError }}</p>
+    }
     @if (chatError) {
       <p class="chat-error">{{ chatError }}</p>
     }
@@ -460,6 +493,7 @@
       </div>
     }
 
+    @if (!voiceMode) {
     <form class="chat-form" (ngSubmit)="sendChatMessage()">
       <textarea
         name="chatInput"
@@ -473,6 +507,7 @@
         (keydown)="onChatInputKeydown($event)"></textarea>
       <button type="submit" [disabled]="!chatCoordinatorReady || chatBusy || chatRequiresSignIn || canRetryAgent || !chatInput.trim()" aria-label="Send message">↗</button>
     </form>
+    }
     <p class="chat-footnote">Embedded chats share a conversation. Expanded chat is separate.</p>
   </aside>
   <!-- MARKER: CHAT_PANEL_END -->

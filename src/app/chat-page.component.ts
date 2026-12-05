@@ -8,6 +8,7 @@ import { ChatSessionChannel, ChatSessionState, ChatSessionUpdate, createChatSess
 import { readIntelliChatFinalAnswer } from './intelli-chat-stream';
 import { VerifiedUserService } from './verified-user.service';
 import { backendUrl } from './backend-config';
+import { BrowserSpeechRecognition, getSpeechRecognition, speechRecognitionError } from './speech-recognition';
 
 const chatMarkdown = new Marked({
   gfm: true,
@@ -47,29 +48,6 @@ function isWelcomeContent(value: unknown): value is WelcomeContent {
       'prompt' in suggestion && typeof suggestion.prompt === 'string' && suggestion.prompt.trim().length > 0
     );
 }
-
-interface SpeechResultEvent extends Event {
-  resultIndex: number;
-  results: SpeechRecognitionResultList;
-}
-
-interface SpeechErrorEvent extends Event {
-  error: string;
-}
-
-interface BrowserSpeechRecognition {
-  continuous: boolean;
-  interimResults: boolean;
-  lang: string;
-  onresult: ((event: SpeechResultEvent) => void) | null;
-  onerror: ((event: SpeechErrorEvent) => void) | null;
-  onend: (() => void) | null;
-  start(): void;
-  stop(): void;
-  abort(): void;
-}
-
-type SpeechRecognitionConstructor = new () => BrowserSpeechRecognition;
 
 @Component({
   selector: 'app-chat-page',
@@ -276,11 +254,8 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       return;
     }
 
-    const speechWindow = window as Window & {
-      SpeechRecognition?: SpeechRecognitionConstructor;
-      webkitSpeechRecognition?: SpeechRecognitionConstructor;
-    };
-    const SpeechRecognition = speechWindow.SpeechRecognition ?? speechWindow.webkitSpeechRecognition;
+    // MARKER: EXPANDED_SPEECH_HELPER - Reuse the browser speech support and error messages
+    const SpeechRecognition = getSpeechRecognition();
     if (!SpeechRecognition) {
       this.voiceError = 'Voice input is not supported in this browser. Try a supported browser such as Chrome or Edge.';
       return;
@@ -307,15 +282,7 @@ export class ChatPageComponent implements OnInit, OnDestroy {
     });
     recognition.onerror = (event) => this.zone.run(() => {
       if (this.recognition !== recognition) return;
-      if (event.error === 'not-allowed' || event.error === 'service-not-allowed') {
-        this.voiceError = 'Microphone access was denied. Allow microphone access in your browser and try again.';
-      } else if (event.error === 'no-speech') {
-        this.voiceError = 'No speech was detected. Try again.';
-      } else if (event.error === 'audio-capture') {
-        this.voiceError = 'No microphone was found. Check your microphone and try again.';
-      } else {
-        this.voiceError = `Voice input failed (${event.error}). Please try again.`;
-      }
+      this.voiceError = speechRecognitionError(event.error);
     });
     recognition.onend = () => this.zone.run(() => {
       if (this.recognition !== recognition) return;

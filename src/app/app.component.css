@@ -300,6 +300,23 @@ h2 { font-size: clamp(42px, 5vw, 69px); line-height: .95; margin: 0; }
 .chat-form button { background: #1c1b1a; border: 0; color: #fff; cursor: pointer; font-size: 18px; width: 43px; }
 .chat-form button:disabled { cursor: not-allowed; opacity: .35; }
 .chat-footnote { color: #716f6a; font-size: 10px; margin: 0; padding: 0 14px 14px; }
+
+/* MARKER: EMBEDDED_VOICE_STYLES_START - Glowing voice control with readable transcripts */
+.voice-view { align-items: center; display: flex; flex-direction: column; min-height: 0; overflow-y: auto; padding: 26px 20px 16px; }
+.voice-orb { align-items: center; animation: voice-breathe 3s ease-in-out infinite; background: radial-gradient(circle at 35% 30%, #ffcf7e 0%, #ff8a36 30%, #e74832 62%, #702c31 100%); border: 1px solid #ffb878; border-radius: 47% 53% 55% 45% / 49% 45% 55% 51%; box-shadow: 0 0 20px #f45b3670, 0 0 55px #f45b3638, inset 0 0 25px #ffe0aa65; color: #fff; cursor: pointer; display: flex; height: 128px; justify-content: center; margin: 12px; transition: box-shadow .25s, transform .25s; width: 128px; }
+.voice-orb:hover:not(:disabled), .voice-orb:focus-visible { box-shadow: 0 0 30px #f45b36b0, 0 0 70px #f45b3660, inset 0 0 25px #ffe0aa80; outline: 2px solid #f45b36; outline-offset: 7px; }
+.voice-orb:disabled { cursor: not-allowed; opacity: .55; }
+.voice-orb svg { height: 34px; width: 34px; }
+.voice-orb-listening { animation-duration: 1s; box-shadow: 0 0 36px #f45b36bd, 0 0 70px #f45b3680; }
+.voice-orb-speaking { animation-duration: 1.7s; }
+.voice-status { font-size: 13px; font-weight: 700; margin: 18px 0 10px; }
+.voice-messages { align-self: stretch; font-size: 12px; line-height: 1.5; max-height: 115px; overflow-y: auto; }
+.voice-messages p, .voice-transcript { margin: 8px 0; overflow-wrap: anywhere; white-space: pre-wrap; }
+.voice-transcript { align-self: stretch; font-size: 12px; line-height: 1.5; }
+.voice-privacy { color: #716f6a; font-size: 10px; line-height: 1.5; margin: 12px 0 0; text-align: center; }
+@keyframes voice-breathe { 0%, 100% { filter: brightness(1); } 50% { filter: brightness(1.15); } }
+@media (prefers-reduced-motion: reduce) { .voice-orb, .voice-orb-listening, .voice-orb-speaking { animation: none; transition: none; } }
+/* MARKER: EMBEDDED_VOICE_STYLES_END */
 footer { color: #716f6a; display: flex; font-size: 11px; justify-content: space-between; margin: 0 auto; max-width: 1240px; padding: 28px 32px; }
 footer a { color: #1c1b1a; font-weight: 700; }
 .site-footer { flex-wrap: wrap; }

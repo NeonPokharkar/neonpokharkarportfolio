@@ -173,6 +173,11 @@ html[data-theme='night'] .chat-footnote {
   color: #aaa399;
 }
 
+/* MARKER: NIGHT_EMBEDDED_VOICE - Keep voice privacy guidance readable in night mode */
+html[data-theme='night'] .voice-privacy {
+  color: #aaa399;
+}
+
 html[data-theme='night'] :is(.invest-page, .project-page, .hobby-page, .essay-list-page, .essay-page, .dummy-page) {
   color: #f2efe9;
 }

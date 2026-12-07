@@ -12,6 +12,9 @@ export async function readIntelliChatFinalAnswer(
   let plainResponse = '';
   let finalAnswer = '';
   let hasStructuredEvents = false;
+  // MARKER: INTELLI_CHAT_ORDERED_CHUNKS_START - Assemble streamed chunks by their backend sequence
+  const chunks = new Map<number, string>();
+  // MARKER: INTELLI_CHAT_ORDERED_CHUNKS_END
 
   const appendPlainText = (chunk: string): void => {
     plainResponse += chunk;
@@ -100,27 +103,49 @@ export async function readIntelliChatFinalAnswer(
       const eventText = pending.slice(0, eventEnd + 1);
       pending = pending.slice(eventEnd + 1);
 
+      let event: unknown;
       try {
-        const event: unknown = JSON.parse(eventText);
-        if (
-          typeof event === 'object' &&
-          event !== null &&
-          'type' in event &&
-          typeof event.type === 'string' &&
-          'content' in event &&
-          typeof event.content === 'string'
-        ) {
-          hasStructuredEvents = true;
-          if (event.type.toLowerCase() === 'final_answer') {
-            finalAnswer += event.content;
-            onPartialAnswer?.(finalAnswer);
-          }
-        } else {
-          appendPlainText(eventText);
-        }
+        event = JSON.parse(eventText);
       } catch {
         appendPlainText(eventText);
+        continue;
       }
+
+      if (typeof event !== 'object' || event === null || !('type' in event) || typeof event.type !== 'string') {
+        appendPlainText(eventText);
+        continue;
+      }
+
+      hasStructuredEvents = true;
+      // MARKER: INTELLI_CHAT_CHUNK_EVENTS_START - Update the answer on every ordered chunk
+      if (event.type.toLowerCase() === 'chunk') {
+        if (
+          !('content' in event) || typeof event.content !== 'string' ||
+          !('sequence' in event) || typeof event.sequence !== 'number' ||
+          !Number.isSafeInteger(event.sequence) || event.sequence < 0
+        ) {
+          throw new Error('The AI chat server returned an invalid chunk event.');
+        }
+        if (chunks.has(event.sequence)) {
+          if (chunks.get(event.sequence) !== event.content) {
+            throw new Error('The AI chat server returned conflicting chunk sequences.');
+          }
+          continue;
+        }
+        chunks.set(event.sequence, event.content);
+        finalAnswer = [...chunks.entries()]
+          .sort(([left], [right]) => left - right)
+          .map(([, content]) => content)
+          .join('');
+        onPartialAnswer?.(finalAnswer);
+      } else if (event.type.toLowerCase() === 'final_answer' && chunks.size === 0) {
+        if (!('content' in event) || typeof event.content !== 'string') {
+          throw new Error('The AI chat server returned an invalid final answer event.');
+        }
+        finalAnswer += event.content;
+        onPartialAnswer?.(finalAnswer);
+      }
+      // MARKER: INTELLI_CHAT_CHUNK_EVENTS_END
     }
   };
 

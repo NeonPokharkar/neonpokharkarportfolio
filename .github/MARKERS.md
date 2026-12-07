@@ -56,6 +56,15 @@ Every important section in your code has a **marker comment**:
 
 ## 📍 All Markers by File
 
+### IntelliChat streaming
+
+| Marker | Purpose | File | Edit For |
+|--------|---------|------|----------|
+| `INTELLI_CHAT_ORDERED_CHUNKS_START/END` | Store chunks by sequence | `src/app/utility/intelli-chat-stream.ts` | Chunk assembly |
+| `INTELLI_CHAT_CHUNK_EVENTS_START/END` | Validate and render ordered chunk events | `src/app/utility/intelli-chat-stream.ts` | Stream protocol |
+| `EXPANDED_CHAT_STREAM_UPDATE` | Render and synchronize partial answers in Angular | `src/app/components/chat-page/chat-page.component.ts` | Expanded chat updates |
+| `INTELLI_CHAT_STREAM_TESTS` | Exercise streaming, ordering, and legacy responses | `scripts/intelli-chat-stream.test.mjs` | Stream regression tests |
+
 ### Contextual suggestions API
 
 | Marker | Purpose | File | Edit For |

@@ -85,7 +85,8 @@ a browser action; Cancel cannot undo an action that has already occurred.
 Anonymous context credentials and the execution ledger stay in memory.
 
 The expanded `/chat` page still uses the existing streaming `/intelli-chat`
-API. Messages and drafts synchronize between windows, but backend conversation
+API. It displays `chunk` event content as it arrives, ordered by the event's
+`sequence`. Messages and drafts synchronize between windows, but backend conversation
 history does not: the expanded chat has its own legacy context, and it cannot
 execute tools in the portfolio window. Use one composer at a time.
 

@@ -436,9 +436,12 @@ export class ChatPageComponent implements OnInit, OnDestroy {
       assistantMessage.content = await readIntelliChatFinalAnswer(
         response,
         (answer) => {
-          assistantMessage.content = answer;
-          this.publishChatSessionState();
-          this.updateConversationScroll();
+          // MARKER: EXPANDED_CHAT_STREAM_UPDATE - Render and synchronize each streamed answer
+          this.zone.run(() => {
+            assistantMessage.content = answer;
+            this.publishChatSessionState();
+            this.updateConversationScroll();
+          });
         }
       );
 

@@ -12,7 +12,7 @@ import { BrowserSpeechRecognition, getSpeechRecognition, speechRecognitionError 
 import { bundledAsset } from '../../utility/bundled-assets';
 import { safeApiError, safeErrorDetail } from '../../utility/safe-error';
 import { ChatTurnScroll } from '../../utility/chat-turn-scroll';
-import { renderChatStreamFades, updateChatStreamFades } from '../../utility/chat-stream-fade';
+import { renderChatStreamFades, scheduleChatStreamFades, updateChatStreamFades } from '../../utility/chat-stream-fade';
 
 const chatMarkdown = new Marked({
   gfm: true,
@@ -32,23 +32,47 @@ class ChatMarkdownPipe implements PipeTransform {
 
 // MARKER: EXPANDED_CHAT_STREAM_FADE_START - Animate newly rendered Markdown text while a response streams
 @Directive({ selector: '[streamFade]', standalone: true })
-class ChatStreamFadeDirective implements AfterViewChecked {
+class ChatStreamFadeDirective implements AfterViewChecked, OnDestroy {
   @Input() streamFade = '';
   @Input() streamFadeActive = false;
   private renderedHtml: string | null = null;
+  private wasActive = false;
   private previousText = '';
   private ranges: ReturnType<typeof updateChatStreamFades> = [];
+  private fadeTimer?: ReturnType<typeof setTimeout>;
 
   constructor(private element: ElementRef<HTMLElement>) {}
 
   ngAfterViewChecked(): void {
-    if (this.renderedHtml === this.streamFade) return;
+    if (this.renderedHtml === this.streamFade && this.wasActive === this.streamFadeActive) return;
     const now = Date.now();
     const text = this.element.nativeElement.textContent ?? '';
     this.ranges = updateChatStreamFades(this.previousText, text, this.ranges, this.streamFadeActive, now);
+    this.ranges = scheduleChatStreamFades(text, this.ranges, now, this.wasActive && !this.streamFadeActive);
     renderChatStreamFades(this.element.nativeElement, this.ranges, now);
     this.previousText = text;
     this.renderedHtml = this.streamFade;
+    this.wasActive = this.streamFadeActive;
+    this.updateFadeTimer();
+  }
+
+  private updateFadeTimer(): void {
+    if (!this.ranges.some(range => range.startedAt === null)) {
+      clearTimeout(this.fadeTimer);
+      this.fadeTimer = undefined;
+    } else if (!this.fadeTimer) {
+      // MARKER: EXPANDED_CHAT_FADE_FALLBACK - Reveal unfinished sentences without waiting indefinitely
+      this.fadeTimer = setTimeout(() => {
+        this.fadeTimer = undefined;
+        const now = Date.now();
+        this.ranges = scheduleChatStreamFades(this.previousText, this.ranges, now, true);
+        renderChatStreamFades(this.element.nativeElement, this.ranges, now);
+      }, 700);
+    }
+  }
+
+  ngOnDestroy(): void {
+    clearTimeout(this.fadeTimer);
   }
 }
 // MARKER: EXPANDED_CHAT_STREAM_FADE_END
@@ -56,6 +80,8 @@ class ChatStreamFadeDirective implements AfterViewChecked {
 interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
+  // MARKER: EXPANDED_CHAT_PROGRESS_STATE - Keep tool progress separate from the assistant's answer
+  status?: string;
 }
 
 interface WelcomeContent {
@@ -212,7 +238,9 @@ export class ChatPageComponent implements OnInit, OnDestroy {
 
   private getChatSessionState(): ChatSessionState {
     return {
-      messages: this.chatMessages.slice(1).map(({ role, content }) => ({ role, content })),
+      // MARKER: EXPANDED_CHAT_PROGRESS_SYNC - Share progress with other expanded chat windows
+      messages: this.chatMessages.slice(1).map(({ role, content, status }) =>
+        status === undefined ? { role, content } : { role, content, status }),
       draft: this.chatInput,
       conversationSummary: this.conversationSummary,
       lastRelevantConversation: this.lastRelevantConversation,
@@ -463,6 +491,16 @@ export class ChatPageComponent implements OnInit, OnDestroy {
           // MARKER: EXPANDED_CHAT_STREAM_UPDATE - Render and synchronize each streamed answer
           this.zone.run(() => {
             assistantMessage.content = answer;
+            if (answer.trim()) delete assistantMessage.status;
+            this.publishChatSessionState();
+            this.updateConversationScroll();
+          });
+        },
+        (status) => {
+          // MARKER: EXPANDED_CHAT_STATUS_UPDATE - Display the latest progress until answer text arrives
+          this.zone.run(() => {
+            if (assistantMessage.content.trim()) return;
+            assistantMessage.status = status;
             this.publishChatSessionState();
             this.updateConversationScroll();
           });

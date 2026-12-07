@@ -1,6 +1,7 @@
 export async function readIntelliChatFinalAnswer(
   response: Response,
-  onPartialAnswer?: (answer: string) => void
+  onPartialAnswer?: (answer: string) => void,
+  onStatus?: (status: string) => void
 ): Promise<string> {
   if (!response.body) {
     throw new Error('The AI chat server did not return a readable response stream.');
@@ -117,6 +118,13 @@ export async function readIntelliChatFinalAnswer(
       }
 
       hasStructuredEvents = true;
+      // MARKER: INTELLI_CHAT_STATUS_EVENTS - Forward progress events separately from answer text
+      if (onStatus && ['start', 'status', 'source_found'].includes(event.type.toLowerCase())) {
+        if (!('content' in event) || typeof event.content !== 'string') {
+          throw new Error('The AI chat server returned an invalid status event.');
+        }
+        onStatus(event.content);
+      }
       // MARKER: INTELLI_CHAT_CHUNK_EVENTS_START - Update the answer on every ordered chunk
       if (event.type.toLowerCase() === 'chunk') {
         if (

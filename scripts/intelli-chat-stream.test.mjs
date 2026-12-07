@@ -15,6 +15,30 @@ vm.runInNewContext(compiled, { exports, TextDecoder });
 const { readIntelliChatFinalAnswer } = exports;
 const encoder = new TextEncoder();
 
+// MARKER: INTELLI_CHAT_STATUS_TESTS - Verify progress events stream independently of answer content
+test('reports the latest start, status and source events without including them in the answer', async () => {
+  let controller;
+  const stream = new ReadableStream({ start(value) { controller = value; } });
+  const answers = [];
+  const statuses = [];
+  const result = readIntelliChatFinalAnswer(new Response(stream), answer => answers.push(answer), status => statuses.push(status));
+  controller.enqueue(encoder.encode('{"type":"start","content":"Starting"}\n{"type":"STATUS","content":"Searching"}\n'));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(statuses, ['Starting', 'Searching']);
+  assert.deepEqual(answers, []);
+  controller.enqueue(encoder.encode('{"type":"source_found","content":"Source found"}\n{"type":"other","content":"Ignored"}\n{"type":"chunk","sequence":4,"content":"Answer"}\n'));
+  await new Promise(resolve => setTimeout(resolve, 0));
+  assert.deepEqual(statuses, ['Starting', 'Searching', 'Source found']);
+  assert.deepEqual(answers, ['Answer']);
+  controller.close();
+  assert.equal(await result, 'Answer');
+});
+
+test('rejects malformed progress events', async () => {
+  await assert.rejects(readIntelliChatFinalAnswer(new Response('{"type":"status","content":42}\n'), undefined, () => {}), /invalid status event/);
+  assert.equal(await readIntelliChatFinalAnswer(new Response('{"type":"status","content":42}\n{"type":"final_answer","content":"Answer"}\n')), 'Answer');
+});
+
 test('updates before the stream closes and orders chunks across fragmented UTF-8 and event boundaries', async () => {
   let controller;
   const stream = new ReadableStream({ start(value) { controller = value; } });

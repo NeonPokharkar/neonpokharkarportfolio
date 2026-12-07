@@ -5,6 +5,8 @@ import type { SharedWebMcpState } from './webmcp-chat';
 export interface ChatSessionMessage {
   role: 'user' | 'assistant';
   content: string;
+  // MARKER: SHARED_CHAT_PROGRESS - Synchronize the expanded chat's transient progress text
+  status?: string;
 }
 
 export interface ChatSessionState {
@@ -47,7 +49,8 @@ function isChatSessionState(value: unknown): value is ChatSessionState {
   if (!value || typeof value !== 'object') return false;
   const state = value as Partial<ChatSessionState>;
   return Array.isArray(state.messages) && state.messages.every(message =>
-    !!message && (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string'
+    !!message && (message.role === 'user' || message.role === 'assistant') && typeof message.content === 'string' &&
+    (message.status === undefined || typeof message.status === 'string')
   ) && typeof state.draft === 'string' && typeof state.conversationSummary === 'string' &&
     typeof state.lastRelevantConversation === 'string' && typeof state.busy === 'boolean' &&
     typeof state.requiresSignIn === 'boolean';

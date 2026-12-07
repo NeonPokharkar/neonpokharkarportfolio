@@ -82,7 +82,8 @@
                 } @else {
                     <div class="assistant-message-container">
                       @if (!message.content.trim()) {
-                        <p class="chat-typing">Thinking<span>.</span><span>.</span><span>.</span></p>
+                        <!-- MARKER: EXPANDED_CHAT_STATUS_VIEW - Show progress until the assistant begins answering -->
+                        <p class="chat-typing">@if (message.status?.trim()) { {{ message.status }} } @else { Thinking<span>.</span><span>.</span><span>.</span> }</p>
                       } @else {
                         <div class="assistant-message-box">
                           <!-- MARKER: EXPANDED_CHAT_STREAM_FADE_VIEW - Fade only new text in the active response -->

@@ -48,6 +48,19 @@ test('isolates embedded and expanded groups while syncing each group', () => {
   assert.equal(a.last().state.draft, '');
 });
 
+// MARKER: CHAT_COORDINATOR_PROGRESS_TEST - Share transient progress only within the expanded group
+test('synchronizes expanded progress without putting it into the answer', () => {
+  const h = harness();
+  const a = h.connect('expanded');
+  const b = h.connect('expanded');
+  const embedded = h.connect('embedded');
+  a.send({ type: 'acquire', id: 1 });
+  const progress = { ...state, messages: [state.messages[0], { role: 'assistant', content: '', status: 'Searching' }] };
+  a.send({ type: 'publish', state: progress });
+  assert.deepEqual(b.last().state.messages[1], { role: 'assistant', content: '', status: 'Searching' });
+  assert.equal(embedded.last().state, null);
+});
+
 test('only one tab owns a turn and its checkpoint is available to the next owner', () => {
   const h = harness();
   const a = h.connect('embedded');

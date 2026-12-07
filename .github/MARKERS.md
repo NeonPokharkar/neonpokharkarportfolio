@@ -61,12 +61,22 @@ Every important section in your code has a **marker comment**:
 | Marker | Purpose | File | Edit For |
 |--------|---------|------|----------|
 | `INTELLI_CHAT_ORDERED_CHUNKS_START/END` | Store chunks by sequence | `src/app/utility/intelli-chat-stream.ts` | Chunk assembly |
+| `INTELLI_CHAT_STATUS_EVENTS` | Forward progress events without mixing them into answers | `src/app/utility/intelli-chat-stream.ts` | Stream progress |
 | `INTELLI_CHAT_CHUNK_EVENTS_START/END` | Validate and render ordered chunk events | `src/app/utility/intelli-chat-stream.ts` | Stream protocol |
 | `EXPANDED_CHAT_STREAM_UPDATE` | Render and synchronize partial answers in Angular | `src/app/components/chat-page/chat-page.component.ts` | Expanded chat updates |
+| `SHARED_CHAT_PROGRESS` | Allow transient progress in shared chat messages | `src/app/utility/chat-session.ts` | Shared progress schema |
+| `EXPANDED_CHAT_PROGRESS_STATE` | Store progress independently from the answer | `src/app/components/chat-page/chat-page.component.ts` | Progress state |
+| `EXPANDED_CHAT_PROGRESS_SYNC` | Publish progress to expanded chat windows | `src/app/components/chat-page/chat-page.component.ts` | Progress synchronization |
+| `EXPANDED_CHAT_STATUS_UPDATE` | Update progress until the answer arrives | `src/app/components/chat-page/chat-page.component.ts` | Progress updates |
+| `EXPANDED_CHAT_STATUS_VIEW` | Display progress in the thinking indicator | `src/app/components/chat-page/chat-page.component.html` | Progress display |
 | `INTELLI_CHAT_STREAM_TESTS` | Exercise streaming, ordering, and legacy responses | `scripts/intelli-chat-stream.test.mjs` | Stream regression tests |
-| `CHAT_STREAM_FADE_RANGES_START/END` | Track visible text and overlapping chunk fades | `src/app/utility/chat-stream-fade.ts` | Fade timing and ordering |
+| `INTELLI_CHAT_STATUS_TESTS` | Verify streamed progress is separate from answers | `scripts/intelli-chat-stream.test.mjs` | Progress regression tests |
+| `CHAT_COORDINATOR_PROGRESS_TEST` | Verify expanded progress is synchronized separately | `scripts/chat-session.test.mjs` | Shared progress regression |
+| `CHAT_STREAM_FADE_RANGES_START/END` | Track buffered and queued visible text | `src/app/utility/chat-stream-fade.ts` | Fade timing and ordering |
+| `CHAT_STREAM_SENTENCE_QUEUE_START/END` | Queue 500ms, left-to-right sentence reveals | `src/app/utility/chat-stream-fade.ts` | Sentence grouping and reveal timing |
 | `CHAT_STREAM_FADE_RENDER_START/END` | Wrap new text in the sanitized Markdown DOM | `src/app/utility/chat-stream-fade.ts` | Fade rendering |
 | `EXPANDED_CHAT_STREAM_FADE_START/END` | Animate updated Markdown while a response streams | `src/app/components/chat-page/chat-page.component.ts` | Streaming animation lifecycle |
+| `EXPANDED_CHAT_FADE_FALLBACK` | Reveal unfinished sentences after a short wait | `src/app/components/chat-page/chat-page.component.ts` | Streaming fallback timing |
 | `EXPANDED_CHAT_STREAM_FADE_VIEW` | Bind the active response to its fade directive | `src/app/components/chat-page/chat-page.component.html` | Streaming presentation |
 | `EXPANDED_CHAT_STREAM_FADE_STYLES` | Style chunk fades and reduced motion | `src/app/components/chat-page/chat-page.component.css` | Fade appearance |
 | `CHAT_STREAM_FADE_TESTS` | Exercise fade ranges and Unicode updates | `scripts/chat-stream-fade.test.mjs` | Fade regression tests |

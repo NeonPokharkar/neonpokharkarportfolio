@@ -323,6 +323,22 @@
   color: var(--theme-rgba-255-255-255-0-9);
 }
 
+/* MARKER: EXPANDED_CHAT_STREAM_FADE_STYLES - Fade new streamed text without motion when requested */
+.assistant-markdown ::ng-deep .chat-stream-fade {
+  animation: chat-stream-fade-in 400ms ease-out both;
+}
+
+@keyframes chat-stream-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .assistant-markdown ::ng-deep .chat-stream-fade {
+    animation: none;
+  }
+}
+
 .message-actions {
   display: flex;
   gap: 4px;

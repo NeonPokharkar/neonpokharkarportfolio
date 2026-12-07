@@ -64,6 +64,12 @@ Every important section in your code has a **marker comment**:
 | `INTELLI_CHAT_CHUNK_EVENTS_START/END` | Validate and render ordered chunk events | `src/app/utility/intelli-chat-stream.ts` | Stream protocol |
 | `EXPANDED_CHAT_STREAM_UPDATE` | Render and synchronize partial answers in Angular | `src/app/components/chat-page/chat-page.component.ts` | Expanded chat updates |
 | `INTELLI_CHAT_STREAM_TESTS` | Exercise streaming, ordering, and legacy responses | `scripts/intelli-chat-stream.test.mjs` | Stream regression tests |
+| `CHAT_STREAM_FADE_RANGES_START/END` | Track visible text and overlapping chunk fades | `src/app/utility/chat-stream-fade.ts` | Fade timing and ordering |
+| `CHAT_STREAM_FADE_RENDER_START/END` | Wrap new text in the sanitized Markdown DOM | `src/app/utility/chat-stream-fade.ts` | Fade rendering |
+| `EXPANDED_CHAT_STREAM_FADE_START/END` | Animate updated Markdown while a response streams | `src/app/components/chat-page/chat-page.component.ts` | Streaming animation lifecycle |
+| `EXPANDED_CHAT_STREAM_FADE_VIEW` | Bind the active response to its fade directive | `src/app/components/chat-page/chat-page.component.html` | Streaming presentation |
+| `EXPANDED_CHAT_STREAM_FADE_STYLES` | Style chunk fades and reduced motion | `src/app/components/chat-page/chat-page.component.css` | Fade appearance |
+| `CHAT_STREAM_FADE_TESTS` | Exercise fade ranges and Unicode updates | `scripts/chat-stream-fade.test.mjs` | Fade regression tests |
 
 ### Contextual suggestions API
 

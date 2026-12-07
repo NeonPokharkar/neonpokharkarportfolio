@@ -1,4 +1,4 @@
-import { Component, effect, ElementRef, HostListener, NgZone, OnDestroy, OnInit, Pipe, PipeTransform, ViewChild } from '@angular/core';
+import { AfterViewChecked, Component, Directive, effect, ElementRef, HostListener, Input, NgZone, OnDestroy, OnInit, Pipe, PipeTransform, ViewChild } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Marked } from 'marked';
@@ -12,6 +12,7 @@ import { BrowserSpeechRecognition, getSpeechRecognition, speechRecognitionError 
 import { bundledAsset } from '../../utility/bundled-assets';
 import { safeApiError, safeErrorDetail } from '../../utility/safe-error';
 import { ChatTurnScroll } from '../../utility/chat-turn-scroll';
+import { renderChatStreamFades, updateChatStreamFades } from '../../utility/chat-stream-fade';
 
 const chatMarkdown = new Marked({
   gfm: true,
@@ -28,6 +29,29 @@ class ChatMarkdownPipe implements PipeTransform {
     return chatMarkdown.parse(content, { async: false });
   }
 }
+
+// MARKER: EXPANDED_CHAT_STREAM_FADE_START - Animate newly rendered Markdown text while a response streams
+@Directive({ selector: '[streamFade]', standalone: true })
+class ChatStreamFadeDirective implements AfterViewChecked {
+  @Input() streamFade = '';
+  @Input() streamFadeActive = false;
+  private renderedHtml: string | null = null;
+  private previousText = '';
+  private ranges: ReturnType<typeof updateChatStreamFades> = [];
+
+  constructor(private element: ElementRef<HTMLElement>) {}
+
+  ngAfterViewChecked(): void {
+    if (this.renderedHtml === this.streamFade) return;
+    const now = Date.now();
+    const text = this.element.nativeElement.textContent ?? '';
+    this.ranges = updateChatStreamFades(this.previousText, text, this.ranges, this.streamFadeActive, now);
+    renderChatStreamFades(this.element.nativeElement, this.ranges, now);
+    this.previousText = text;
+    this.renderedHtml = this.streamFade;
+  }
+}
+// MARKER: EXPANDED_CHAT_STREAM_FADE_END
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -55,7 +79,7 @@ function isWelcomeContent(value: unknown): value is WelcomeContent {
 @Component({
   selector: 'app-chat-page',
   standalone: true,
-  imports: [FormsModule, ChatMarkdownPipe],
+  imports: [FormsModule, ChatMarkdownPipe, ChatStreamFadeDirective],
   templateUrl: './chat-page.component.html',
   styleUrl: './chat-page.component.css'
 })

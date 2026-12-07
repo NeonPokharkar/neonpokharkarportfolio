@@ -85,7 +85,9 @@
                         <p class="chat-typing">Thinking<span>.</span><span>.</span><span>.</span></p>
                       } @else {
                         <div class="assistant-message-box">
-                          <div class="assistant-markdown" [innerHTML]="message.content | chatMarkdown"></div>
+                          <!-- MARKER: EXPANDED_CHAT_STREAM_FADE_VIEW - Fade only new text in the active response -->
+                          @let renderedAnswer = message.content | chatMarkdown;
+                          <div class="assistant-markdown" [innerHTML]="renderedAnswer" [streamFade]="renderedAnswer" [streamFadeActive]="chatBusy && $last"></div>
                           <div class="message-actions">
                             <button type="button" class="action-button" title="Copy" aria-label="Copy response" (click)="copyToClipboard(message.content)">
                               <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
